@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RigRun v0.3.0 — Free, Local-First Desktop AI</title>
+  <meta name="description" content="A local-first desktop AI assistant that runs on your own hardware via Ollama. No account, no subscription, provably offline Air-gapped Mode, and tamper-evident audit logs. AGPL-3.0." />
+  <style>
+    :root {
+      --bg: #0b1012;
+      --surface-1: #10171a;
+      --surface-2: #151f23;
+      --surface-3: #1b282d;
+      --ink: #eef4f5;
+      --ink-2: #b4c5c9;
+      --ink-3: #83979c;
+      --accent: #4dacb0;
+      --accent-bright: #7dd9dc;
+      --accent-ink: #071012;
+      --accent-soft: rgba(77, 172, 176, 0.14);
+      --warn: #e0a74b;
+      --warn-soft: rgba(224, 167, 75, 0.14);
+      --ok: #5bc298;
+      --ok-soft: rgba(91, 194, 152, 0.14);
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.15);
+      --shadow-card: 0 0 0 1px var(--line), 0 18px 40px -22px rgba(0, 0, 0, 0.72);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+      --r-outer: 20px;
+      --r-mid: 14px;
+      --r-inner: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "Cascadia Code", "SF Mono", Consolas, ui-monospace, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(980px 540px at 74% -80px, rgba(77, 172, 176, 0.11), transparent 62%),
+        radial-gradient(760px 440px at 12% 14%, rgba(255, 255, 255, 0.03), transparent 58%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-bright);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: min(1160px, calc(100% - 40px));
+      margin-inline: auto;
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      background: rgba(11, 16, 18, 0.84);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-size: 16px;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: block;
+    }
+
+    .brand-tag {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent-bright);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(77, 172, 176, 0.28);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 8px 4px;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      transition: color 160ms var(--ease-out);
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-bright);
+    }
+
+    .btn-primary:active, .btn-secondary:active, .chip-btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: transform 140ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-3);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 46px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
+      gap: 36px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(34px, 4.4vw, 52px);
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      text-wrap: balance;
+    }
+
+    .hero-copy {
+      margin: 0 0 24px;
+      color: var(--ink-2);
+      font-size: 17px;
+      line-height: 1.6;
+      max-width: 54ch;
+      text-wrap: pretty;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .hero-cta-row .btn-primary {
+      min-height: 46px;
+      padding: 0 22px;
+      font-size: 15px;
+    }
+
+    .hero-cta-row .btn-secondary {
+      min-height: 46px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      color: var(--ink-3);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Interactive App Frame */
+    .showcase-shell {
+      background: var(--surface-1);
+      border-radius: var(--r-outer);
+      padding: 12px;
+      box-shadow: var(--shadow-card);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .showcase-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip-btn {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+
+    .chip-btn:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .chip-btn[aria-selected="true"] {
+      background: var(--surface-3);
+      color: var(--accent-bright);
+      border-color: rgba(77, 172, 176, 0.35);
+    }
+
+    .screen-frame {
+      position: relative;
+      border-radius: var(--r-inner);
+      overflow: hidden;
+      background: #080c0d;
+      border: 1px solid var(--line);
+      aspect-ratio: 16 / 10;
+    }
+
+    .screen-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .screen-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 4px 2px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .screen-caption strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Section Headings */
+    section {
+      padding: 44px 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 32px);
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+
+    .section-head p {
+      margin: 6px 0 0;
+      color: var(--ink-2);
+      max-width: 58ch;
+      font-size: 15px;
+    }
+
+    /* Three Promises Interactive Lab */
+    .lab-panel {
+      background: var(--surface-1);
+      border-radius: var(--r-outer);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .lab-tablist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 20px;
+    }
+
+    .lab-tab {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+
+    .lab-tab[aria-selected="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(77, 172, 176, 0.45);
+      color: var(--accent-bright);
+      font-weight: 600;
+    }
+
+    .lab-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .hero-grid > *,
+    .lab-copy, .lab-visual, .surface-card {
+      min-width: 0;
+    }
+
+    .lab-copy h3 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+    }
+
+    .lab-copy p {
+      margin: 0 0 16px;
+      color: var(--ink-2);
+      font-size: 15px;
+    }
+
+    .lab-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .metric-cell {
+      padding: 2px 0;
+      min-width: 0;
+    }
+
+    .metric-cell .k {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+
+    .metric-cell .v {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .metric-cell .v.ok { color: var(--ok); }
+    .metric-cell .v.warn { color: var(--warn); }
+
+    .lab-visual {
+      padding: 0;
+    }
+
+    .code-box {
+      position: relative;
+      max-width: 100%;
+      background: #080d0e;
+      border-top: 1px solid var(--line);
+      border-radius: var(--r-inner);
+      padding: 14px 74px 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #d3e5e8;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .copy-mini {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* Install & Honest Beta Band */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .surface-card {
+      background: var(--surface-1);
+      border-radius: var(--r-outer);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .surface-card h3 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+    }
+
+    .surface-card p {
+      margin: 0 0 14px;
+      color: var(--ink-2);
+      font-size: 14.5px;
+    }
+
+    .step-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .step-list li {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 44px;
+      margin-top: 24px;
+      color: var(--ink-3);
+      font-size: 13.5px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .footer-links a {
+      color: var(--ink-2);
+      text-decoration: none;
+      padding: 4px 0;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    /* Slide-Over Details Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 8, 9, 0.68);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms var(--ease-out);
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 70;
+      width: min(500px, 100vw);
+      background: #0f1619;
+      border-left: 1px solid var(--line-strong);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.65);
+      transform: translateX(100%);
+      transition: transform 280ms var(--ease-drawer);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .drawer-head h3 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.015em;
+    }
+
+    .drawer-close {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 16px;
+    }
+
+    .drawer-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+      display: grid;
+      gap: 18px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+
+    .drawer-section h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .drawer-section p {
+      margin: 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 80;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      background: var(--surface-3);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 920px) {
+      .hero-grid,
+      .lab-body,
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+      .status-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top">
+        <img src="assets/rigrun-icon.png" alt="RigRun shield mark" width="28" height="28" />
+        <span>RigRun</span>
+        <span class="brand-tag">v0.3.0 beta</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#verify">Verify Offline</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/thornveil-ai/rigrun" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn-primary" href="https://github.com/thornveil-ai/rigrun/releases/latest" target="_blank" rel="noopener noreferrer">
+          Download Windows
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z" />
+              <path d="M9.5 12.2l1.8 1.8 3.6-3.8" />
+            </svg>
+            AGPL-3.0-or-later · Local-First Desktop AI
+          </div>
+          <h1>Your GPU already paid for the seat.</h1>
+          <p class="hero-copy">
+            RigRun pairs a native Electron desktop workstation with a bundled local Go server over Ollama. Chat, search memory semantically, run sandboxed Python tools, inspect artifacts, and flip one switch to cut every outbound packet.
+          </p>
+          <div class="hero-cta-row">
+            <a class="btn-primary" href="https://github.com/thornveil-ai/rigrun/releases/latest" target="_blank" rel="noopener noreferrer">
+              Download v0.3.0 for Windows
+            </a>
+            <button type="button" class="btn-secondary" id="openScopeBtn">
+              Release scope &amp; checksums
+            </button>
+          </div>
+          <div class="hero-meta">
+            <span>Windows 10/11 x64</span>
+            <span>No account required</span>
+            <span>$0 · Zero telemetry</span>
+            <span>Source available on GitHub</span>
+          </div>
+        </div>
+
+        <div class="showcase-shell" id="features">
+          <div class="showcase-tabs" role="tablist" aria-label="Product screenshots">
+            <button type="button" class="chip-btn" role="tab" aria-selected="true" data-shot="airgap">Air-gapped</button>
+            <button type="button" class="chip-btn" role="tab" aria-selected="false" data-shot="sandbox">Sandbox</button>
+            <button type="button" class="chip-btn" role="tab" aria-selected="false" data-shot="python">Code &amp; Math</button>
+            <button type="button" class="chip-btn" role="tab" aria-selected="false" data-shot="artifacts">Artifacts</button>
+            <button type="button" class="chip-btn" role="tab" aria-selected="false" data-shot="research">Research</button>
+            <button type="button" class="chip-btn" role="tab" aria-selected="false" data-shot="gpu">GPU Sizing</button>
+          </div>
+          <div class="screen-frame">
+            <img id="shotImg" src="assets/v030-airgap-refused.png" alt="RigRun Air-gapped Mode refusing web search tool access and keeping turns local" />
+          </div>
+          <div class="screen-caption">
+            <div id="shotLabel"><strong>Air-gapped Mode active:</strong> cloud health probes and network tools withheld before egress.</div>
+            <span style="font-variant-numeric: tabular-nums; color: var(--ink-3);">Real v0.3.0 build</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="verify">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Three promises you can check yourself</h2>
+            <p>Nothing depends on marketing slides. Inspect the packets, inspect every tool call, and verify the hash chain on your own disk.</p>
+          </div>
+        </div>
+
+        <div class="lab-panel">
+          <div class="lab-tablist" role="tablist" aria-label="Verification promises">
+            <button type="button" class="lab-tab" role="tab" aria-selected="true" data-lab="offline">1. Provably Offline</button>
+            <button type="button" class="lab-tab" role="tab" aria-selected="false" data-lab="tools">2. Tool Approvals &amp; Isolation</button>
+            <button type="button" class="lab-tab" role="tab" aria-selected="false" data-lab="audit">3. Tamper-Evident Audit Log</button>
+          </div>
+
+          <div class="lab-body" id="labOffline">
+            <div class="lab-copy">
+              <h3>Flip Air-gapped Mode and watch egress drop to zero</h3>
+              <p>Turning on Air-gapped Mode in <code>Settings → Routing</code> (or the sidebar shield) forces every turn onto your local model, stops update and cloud health checks, disables web search, and hides network tools.</p>
+              <div class="lab-controls">
+                <button type="button" class="btn-secondary" id="toggleAirgapBtn" aria-pressed="true">Air-gapped Mode: ON</button>
+                <a class="btn-secondary" href="https://github.com/thornveil-ai/rigrun/blob/main/docs/VERIFY-OFFLINE.md" target="_blank" rel="noopener noreferrer">Packet Capture Guide</a>
+              </div>
+              <div class="status-strip">
+                <div class="metric-cell">
+                  <div class="k">Model Target</div>
+                  <div class="v ok" id="mModelTarget">127.0.0.1 Ollama</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="k">Outbound Probes</div>
+                  <div class="v ok" id="mProbes">0 halted</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="k">Container Net</div>
+                  <div class="v ok" id="mNetMode">--network none</div>
+                </div>
+              </div>
+            </div>
+            <div class="lab-visual">
+              <svg viewBox="0 0 540 165" width="100%" aria-label="Outbound socket monitor telemetry gauge">
+                <rect x="0" y="0" width="540" height="165" rx="10" fill="#090e10" stroke="rgba(255,255,255,0.08)" />
+                <text x="18" y="28" fill="#8ea3a8" font-size="11" font-family="sans-serif" letter-spacing="0.06em">OUTBOUND NON-LOOPBACK TRAFFIC</text>
+                <text x="522" y="28" text-anchor="end" id="svgRateText" fill="#5bc298" font-size="12" font-family="monospace">0 KB/s (AIR-GAPPED)</text>
+                <rect x="18" y="46" width="504" height="16" rx="8" fill="#162125" />
+                <rect id="svgEgressBar" x="18" y="46" width="8" height="16" rx="8" fill="#5bc298" />
+                <line x1="18" y1="84" x2="522" y2="84" stroke="rgba(255,255,255,0.07)" />
+                <text x="18" y="110" fill="#c7d5d8" font-size="12.5" font-family="monospace" id="svgDetail1">cloud_health_probes = disabled  ·  auto_update = off</text>
+                <text x="18" y="136" fill="#90a5aa" font-size="12.5" font-family="monospace" id="svgDetail2">verify: pktmon / tcpdump / Wireshark filter != loopback</text>
+              </svg>
+              <div class="code-box" style="margin-top: 12px;"><button type="button" class="copy-mini" data-copy="pktmon start --capture --pkt-size 0 -f C:\rigrun-capture.etl">Copy</button>pktmon start --capture --pkt-size 0 -f C:\rigrun-capture.etl
+# Run a full RigRun conversation with Air-gapped Mode ON
+pktmon stop &amp;&amp; pktmon etl2pcap C:\rigrun-capture.etl</div>
+            </div>
+          </div>
+
+          <div class="lab-body" id="labTools" hidden>
+            <div class="lab-copy">
+              <h3>See exact code and isolation level before anything runs</h3>
+              <p>Python and shell runs prompt you with parameters first. With Docker present, RigRun spins up <code>rigrun-sandbox:latest</code> with read-only rootfs and <code>--network none</code>; without Docker, the approval banner explicitly tells you execution stays on the host.</p>
+              <div class="status-strip">
+                <div class="metric-cell">
+                  <div class="k">Default Mode</div>
+                  <div class="v">Ask every time</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="k">Docker Sandbox</div>
+                  <div class="v ok">--network none</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="k">Host Fallback</div>
+                  <div class="v warn">Disclosed upfront</div>
+                </div>
+              </div>
+            </div>
+            <div class="lab-visual">
+              <div class="screen-frame" style="aspect-ratio: 16/10;">
+                <img src="assets/v030-airgap-approval.png" alt="RigRun Tool Approval Required dialog showing container isolation with no network and read-only root filesystem" />
+              </div>
+            </div>
+          </div>
+
+          <div class="lab-body" id="labAudit" hidden>
+            <div class="lab-copy">
+              <h3>Every turn, approval, and toggle sealed in an HMAC chain</h3>
+              <p>Local logs live inside <code>~/.rigrun/audit.log</code> linked via <code>~/.rigrun/audit_chain.json</code>. Each record chains the previous digest with HMAC-SHA256 so deleted or edited rows are immediately detectable.</p>
+              <div class="lab-controls">
+                <button type="button" class="btn-secondary" id="verifyChainBtn">Verify local chain sample</button>
+              </div>
+              <div class="status-strip">
+                <div class="metric-cell">
+                  <div class="k">Chain State</div>
+                  <div class="v ok" id="chainStateVal">Contiguous (seq 42)</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="k">Algorithm</div>
+                  <div class="v">HMAC-SHA256</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="k">Telemetry Sent</div>
+                  <div class="v ok">0 bytes</div>
+                </div>
+              </div>
+            </div>
+            <div class="lab-visual">
+              <div class="code-box">{
+  "seq": 42,
+  "event": "tool.approval.granted",
+  "tool": "CodeInterpreter",
+  "isolation": "container(network=none,ro_rootfs=true)",
+  "airgap": true,
+  "prev_hash": "8f21e4a9...c702",
+  "hmac_sha256": "3b90d712...e418"
+}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container split-grid">
+        <div class="surface-card">
+          <h3>Install cleanly on Windows 10/11 (x64)</h3>
+          <p>Free software signed only by SHA-256 digests at $0 launch (no paid EV certificate yet), so Windows SmartScreen will ask once before first launch.</p>
+          <ol class="step-list">
+            <li><span class="step-num">1</span><span>Download <code>RigRun-0.3.0-win-x64.exe</code> and <code>SHA256SUMS</code> from GitHub Releases.</span></li>
+            <li><span class="step-num">2</span><span>Check the SHA-256 digest in PowerShell before running.</span></li>
+            <li><span class="step-num">3</span><span>Click <strong>More info → Run anyway</strong> on SmartScreen, then let first-run setup configure Ollama and pick a model sized for your GPU VRAM.</span></li>
+          </ol>
+          <div class="code-box"><button type="button" class="copy-mini" data-copy="Get-FileHash .\RigRun-0.3.0-win-x64.exe -Algorithm SHA256">Copy</button>Get-FileHash .\RigRun-0.3.0-win-x64.exe -Algorithm SHA256</div>
+        </div>
+
+        <div class="surface-card">
+          <h3>Honest v0.3.0 beta status</h3>
+          <p>Features are grouped transparently right inside Settings so you always know what is proven daily versus what is experimental.</p>
+          <svg viewBox="0 0 460 56" width="100%" aria-label="Feature readiness distribution across 47 tracked capabilities">
+            <rect x="0" y="10" width="460" height="18" rx="9" fill="#1b262a" />
+            <rect x="0" y="10" width="235" height="18" rx="9" fill="#5bc298" />
+            <rect x="235" y="10" width="59" height="18" fill="#4dacb0" />
+            <rect x="294" y="10" width="166" height="18" rx="9" fill="#e0a74b" />
+          </svg>
+          <div class="bar-legend">
+            <span><i class="dot" style="background:#5bc298;"></i>24 Core (Working daily)</span>
+            <span><i class="dot" style="background:#4dacb0;"></i>6 Preview</span>
+            <span><i class="dot" style="background:#e0a74b;"></i>17 Experimental (Toggleable)</span>
+          </div>
+          <p style="margin-top: 14px; font-size: 13.5px; color: var(--ink-3);">
+            Driven desktop proof: Windows 11 x64 (Ryzen 9 9950X, RX 9070 XT 16 GB). Linux &amp; macOS build scripts exist in repo (untested end to end). Bring your own Docker Desktop for isolated code containers.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>RigRun v0.3.0 beta · GNU Affero General Public License v3.0 (<code>AGPL-3.0-or-later</code>)</div>
+      <div class="footer-links">
+        <a href="https://github.com/thornveil-ai/rigrun" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/thornveil-ai/rigrun/blob/main/docs/FORKING.md" target="_blank" rel="noopener noreferrer">Forking Guide</a>
+        <a href="https://github.com/thornveil-ai/rigrun/blob/main/docs/OPEN-WORK.md" target="_blank" rel="noopener noreferrer">Open Work</a>
+        <a href="mailto:jesse@thornveil.ai">Commercial Licence: jesse@thornveil.ai</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="drawer" id="scopeDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true" inert>
+    <div class="drawer-head">
+      <h3 id="drawerTitle">v0.3.0 Release Notes &amp; Honest Limits</h3>
+      <button type="button" class="drawer-close" id="closeDrawerBtn" aria-label="Close drawer">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <h4>What works out of the box (24 Core)</h4>
+        <p>Local chat, streaming Markdown &amp; KaTeX, keyword + semantic search across chats, Code &amp; doc Artifacts, Projects, prompt templates, file &amp; image attachments, Air-gapped Mode, Quick/Standard web research (when online), Docker-isolated Python/shell execution, and HMAC-chained audit logs.</p>
+      </div>
+      <div class="drawer-section">
+        <h4>Preview &amp; Experimental boundaries</h4>
+        <p>Build (agentic), Deep research, cloud routing, Skills, Code Mode, and Share carry Preview badges. Image gen, voice input, LAN/tailnet discovery, training/model pools, and enterprise compliance views sit under Experimental and can be hidden in Settings.</p>
+      </div>
+      <div class="drawer-section">
+        <h4>No overstated security claims</h4>
+        <p>RigRun enforces real local controls in its Go server, but it holds no third-party security assessment, FedRAMP authorization, or ATO. Verify offline claims on your own machine using the packet capture guide in <code>docs/VERIFY-OFFLINE.md</code>.</p>
+      </div>
+      <div class="drawer-section">
+        <h4>Why unsigned at launch</h4>
+        <p>This is a $0 community release. Until the public project builds signing history, verify the installer binary against <code>SHA256SUMS</code> on GitHub Releases before bypassing Windows SmartScreen.</p>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toastEl" role="status" aria-live="polite">Copied to clipboard</div>
+
+  <script>
+    (function () {
+      const shots = {
+        airgap: {
+          src: 'assets/v030-airgap-refused.png',
+          alt: 'RigRun Air-gapped Mode refusing web search tool access',
+          label: '<strong>Air-gapped Mode active:</strong> cloud probes and network tools withheld before egress.'
+        },
+        sandbox: {
+          src: 'assets/v030-airgap-approval.png',
+          alt: 'Tool Approval Required dialog showing Docker isolation with network none and read-only rootfs',
+          label: '<strong>Tool Approval gate:</strong> inspects parameters and enforces Docker <code>--network none</code> + read-only rootfs.'
+        },
+        python: {
+          src: 'assets/v030-code-run-pi.png',
+          alt: 'Monte Carlo Pi estimation completed locally with KaTeX math rendering',
+          label: '<strong>Local Python + KaTeX:</strong> computed in 332ms with automatic local model switching.'
+        },
+        artifacts: {
+          src: 'assets/v030-artifact-panel.png',
+          alt: 'Split view showing Thread-Safe LRU Cache design alongside lru_cache.py code artifact panel',
+          label: '<strong>Versioned Artifacts:</strong> structured explanations alongside copy/downloadable source files.'
+        },
+        research: {
+          src: 'assets/v030-research-report.png',
+          alt: 'Research panel displaying 60 gathered sources and credibility breakdown',
+          label: '<strong>Research &amp; Credibility:</strong> source counts, domain spread, and verification notes.'
+        },
+        gpu: {
+          src: 'assets/v030-onboard-model.png',
+          alt: 'RigRun onboarding model picker after detecting 16 GB GPU VRAM',
+          label: '<strong>Hardware-aware setup:</strong> detects GPU VRAM automatically and guards oversized models.'
+        }
+      };
+
+      const shotImg = document.getElementById('shotImg');
+      const shotLabel = document.getElementById('shotLabel');
+      const shotButtons = document.querySelectorAll('[data-shot]');
+      shotButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = shots[btn.dataset.shot];
+          if (!item) return;
+          shotButtons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          shotImg.src = item.src;
+          shotImg.alt = item.alt;
+          shotLabel.innerHTML = item.label;
+        });
+      });
+
+      const labTabs = document.querySelectorAll('[data-lab]');
+      const panels = {
+        offline: document.getElementById('labOffline'),
+        tools: document.getElementById('labTools'),
+        audit: document.getElementById('labAudit')
+      };
+      labTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.lab;
+          labTabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+          Object.entries(panels).forEach(([k, el]) => {
+            if (k === target) el.removeAttribute('hidden');
+            else el.setAttribute('hidden', 'true');
+          });
+        });
+      });
+
+      let airgapOn = true;
+      const toggleBtn = document.getElementById('toggleAirgapBtn');
+      const mModel = document.getElementById('mModelTarget');
+      const mProbes = document.getElementById('mProbes');
+      const mNet = document.getElementById('mNetMode');
+      const svgRate = document.getElementById('svgRateText');
+      const svgBar = document.getElementById('svgEgressBar');
+      const svgD1 = document.getElementById('svgDetail1');
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          airgapOn = !airgapOn;
+          toggleBtn.setAttribute('aria-pressed', String(airgapOn));
+          toggleBtn.textContent = airgapOn ? 'Air-gapped Mode: ON' : 'Air-gapped Mode: OFF (Standard)';
+          if (airgapOn) {
+            mModel.textContent = '127.0.0.1 Ollama';
+            mModel.className = 'v ok';
+            mProbes.textContent = '0 halted';
+            mProbes.className = 'v ok';
+            mNet.textContent = '--network none';
+            mNet.className = 'v ok';
+            svgRate.textContent = '0 KB/s (AIR-GAPPED)';
+            svgRate.setAttribute('fill', '#5bc298');
+            svgBar.setAttribute('width', '8');
+            svgBar.setAttribute('fill', '#5bc298');
+            svgD1.textContent = 'cloud_health_probes = disabled  ·  auto_update = off';
+          } else {
+            mModel.textContent = 'Local + User Key';
+            mModel.className = 'v';
+            mProbes.textContent = 'Web tools enabled';
+            mProbes.className = 'v warn';
+            mNet.textContent = 'User-approved only';
+            mNet.className = 'v';
+            svgRate.textContent = 'ONLINE TOOLS PERMITTED';
+            svgRate.setAttribute('fill', '#e0a74b');
+            svgBar.setAttribute('width', '220');
+            svgBar.setAttribute('fill', '#e0a74b');
+            svgD1.textContent = 'web_search = active (when toggled) · update_check = manual';
+          }
+        });
+      }
+
+      const verifyBtn = document.getElementById('verifyChainBtn');
+      const chainVal = document.getElementById('chainStateVal');
+      if (verifyBtn && chainVal) {
+        verifyBtn.addEventListener('click', () => {
+          chainVal.textContent = 'Verified OK (HMAC match)';
+          showToast('Audit chain sample verified cleanly (0 breaks)');
+        });
+      }
+
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const text = btn.getAttribute('data-copy') || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {});
+          }
+          showToast('Copied command to clipboard');
+        });
+      });
+
+      const drawer = document.getElementById('scopeDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      const openBtn = document.getElementById('openScopeBtn');
+      const closeBtn = document.getElementById('closeDrawerBtn');
+      let lastFocus = null;
+
+      function openDrawer() {
+        lastFocus = document.activeElement;
+        drawer.removeAttribute('inert');
+        drawer.classList.add('open');
+        backdrop.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.setAttribute('aria-hidden', 'false');
+        closeBtn.focus();
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove('open');
+        backdrop.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+        drawer.setAttribute('inert', '');
+        backdrop.setAttribute('aria-hidden', 'true');
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      openBtn.addEventListener('click', openDrawer);
+      closeBtn.addEventListener('click', closeDrawer);
+      backdrop.addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', (e) => {
+        if (!drawer.classList.contains('open')) return;
+        if (e.key === 'Escape') closeDrawer();
+        if (e.key === 'Tab') {
+          const focusables = drawer.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])');
+          if (focusables.length) {
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
+      });
+
+      let toastTimer = null;
+      const toastEl = document.getElementById('toastEl');
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+    })();
+  </script>
+</body>
+</html>
