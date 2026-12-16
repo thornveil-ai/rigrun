@@ -473,6 +473,11 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 800,
     minHeight: 600,
     title: 'RigRun AI Assistant',
+    // The File / Edit / View / Help strip is hidden on Windows and Linux. The
+    // menu still exists, so its shortcuts (Ctrl+N, Ctrl+B, Ctrl+, and the
+    // rest) keep working, and pressing Alt shows the strip for anyone who
+    // wants it. macOS is unaffected: its menu lives in the system bar.
+    autoHideMenuBar: true,
     backgroundColor: '#1A1714', // Dark theme background
     show: false, // Show when ready
     webPreferences: {
