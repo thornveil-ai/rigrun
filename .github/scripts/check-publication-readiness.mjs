@@ -304,11 +304,25 @@ if (!coPath) {
   );
   for (const o of owners) if (!live.has(o)) owners.delete(o);
 
+  // The team list is only asked for when CODEOWNERS names a team. The first
+  // CI run on the public repository failed here with exit 2: the workflow's
+  // own token may not list a repository's teams ("Resource not accessible by
+  // integration"), and the question was being asked although every owner in
+  // the file is a user handle. With no team named there is nothing the answer
+  // could change, so the call is not made and nothing is reported as checked
+  // that was not. The day a team line is added, this asks again, and a token
+  // that cannot answer is exit 2 as before.
+  const teamOwners = [...owners].filter((o) => o.includes('/'));
+
   let repoTeams;
-  try {
-    repoTeams = new Set(JSON.parse(gh(['api', `repos/${slug}/teams`, '--paginate'])).map((t) => t.slug));
-  } catch (err) {
-    cannotCheck('could not list the teams with access to this repository', err.stderr || err.message);
+  if (teamOwners.length === 0) {
+    ok(`CODEOWNERS names no teams (${owners.size} user handle(s)), so no team access to verify`);
+  } else {
+    try {
+      repoTeams = new Set(JSON.parse(gh(['api', `repos/${slug}/teams`, '--paginate'])).map((t) => t.slug));
+    } catch (err) {
+      cannotCheck('could not list the teams with access to this repository', err.stderr || err.message);
+    }
   }
 
   if (repoTeams) {
