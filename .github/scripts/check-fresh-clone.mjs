@@ -1124,6 +1124,30 @@ const LANES = [
       // behind it gets walked.
       //
       // THIS IS NOT A SKIP. The step still runs and still fails the gate.
+      //
+      // RE-MEASURED 2026-12-16, on the first release run of the public
+      // repository (v0.3.0, --tier=full, ubuntu): 2 test files failed and 558
+      // passed. Both failures were the gitignored-binary half recorded above and
+      // nothing else: the two P0-2520 real-server suites start
+      // resources/backend/rigrun-server and throw "COULD NOT CHECK: no server
+      // binary" when it is absent. The audit half is confirmed gone.
+      //
+      // ci.yml's desktop-frontend job has built that binary immediately before
+      // its unit suite for some time. This lane claims to mirror that job and
+      // did not, so the release lane -- the only place --tier=full gates a
+      // publish -- could not pass. The step below is the same build ci.yml
+      // runs, written with `go build -C` because every step in a lane runs from
+      // the lane's own directory. The server is BUILT from the materialised
+      // tree, never copied from anywhere, so a missing .go file still fails
+      // here.
+      {
+        cmd: [
+          'go', 'build', '-C', '../go-server', '-o',
+          `../rigrun-desktop/resources/backend/rigrun-server${process.platform === 'win32' ? '.exe' : ''}`,
+          './cmd/serve/',
+        ],
+        reRunnable: false,
+      },
       { cmd: ['npm', 'run', 'test'], reRunnable: false },
     ],
   },

@@ -310,7 +310,13 @@ jobs:
       # --from=head is correct HERE and only here: on a tag build the checkout
       # IS the published commit, so HEAD and the working tree coincide. The
       # default --from=index exists for the developer's desk, where they do not.
+      # GH_TOKEN: the repository-gates lane inside the fresh clone asks GitHub
+      # about this repository (check-publication-readiness). Without a token it
+      # answered "could not check" on the first public release run, which is
+      # reported but not counted -- so the release learned nothing from it.
       - name: A fresh clone of this tag builds and passes its own gates
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/check-fresh-clone.mjs --from=head --tier=full
 
   # ===========================================================================
