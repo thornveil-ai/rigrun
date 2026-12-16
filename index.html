@@ -765,7 +765,7 @@
         <a href="https://github.com/thornveil-ai/rigrun" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn-primary" href="https://github.com/thornveil-ai/rigrun/releases/latest" target="_blank" rel="noopener noreferrer">
+        <a class="btn-primary" href="https://github.com/thornveil-ai/rigrun/releases/download/v0.3.0/RigRun-0.3.0-win-x64.exe" rel="noopener noreferrer" data-download-win>
           Download Windows
         </a>
       </div>
@@ -788,7 +788,7 @@
             RigRun pairs a native Electron desktop workstation with a bundled local Go server over Ollama. Chat, search memory semantically, run sandboxed Python tools, inspect artifacts, and flip one switch to cut every outbound packet.
           </p>
           <div class="hero-cta-row">
-            <a class="btn-primary" href="https://github.com/thornveil-ai/rigrun/releases/latest" target="_blank" rel="noopener noreferrer">
+            <a class="btn-primary" href="https://github.com/thornveil-ai/rigrun/releases/download/v0.3.0/RigRun-0.3.0-win-x64.exe" rel="noopener noreferrer" data-download-win data-download-label>
               Download v0.3.0 for Windows
             </a>
             <button type="button" class="btn-secondary" id="openScopeBtn">
@@ -1020,6 +1020,31 @@ pktmon stop &amp;&amp; pktmon etl2pcap C:\rigrun-capture.etl</div>
 
   <script>
     (function () {
+      // The download buttons link straight to the installer. This asks GitHub
+      // for the newest release and re-points them at its Windows installer, so
+      // the page does not need editing for each release. If the lookup fails,
+      // the buttons keep the direct link written in the page.
+      const downloadLinks = document.querySelectorAll('[data-download-win]');
+      if (downloadLinks.length && window.fetch) {
+        fetch('https://api.github.com/repos/thornveil-ai/rigrun/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' }
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((release) => {
+            if (!release || !Array.isArray(release.assets)) return;
+            const installer = release.assets.find((a) => /^RigRun-[0-9][0-9A-Za-z.-]*-win-x64\.exe$/.test(a.name));
+            const prefix = 'https://github.com/thornveil-ai/rigrun/releases/download/';
+            if (!installer || String(installer.browser_download_url).indexOf(prefix) !== 0) return;
+            downloadLinks.forEach((link) => {
+              link.href = installer.browser_download_url;
+              if (link.hasAttribute('data-download-label') && /^v[0-9][0-9A-Za-z.-]*$/.test(release.tag_name || '')) {
+                link.textContent = 'Download ' + release.tag_name + ' for Windows';
+              }
+            });
+          })
+          .catch(() => {});
+      }
+
       const shots = {
         airgap: {
           src: 'assets/v030-airgap-refused.png',
