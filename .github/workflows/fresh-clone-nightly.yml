@@ -94,7 +94,7 @@ jobs:
       # A full history here costs seconds and removes the class of failure
       # where the gate is red because of how it was checked out.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 

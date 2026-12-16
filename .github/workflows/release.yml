@@ -181,7 +181,7 @@ jobs:
       # On workflow_dispatch, build the tag that was asked for — not HEAD of the
       # default branch, which would silently verify a different tree than the
       # one the tag names.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
           # Required by GATE 1d-iii below (check-private-material.mjs). Its
@@ -366,7 +366,7 @@ jobs:
           #     platform: linux
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
@@ -777,7 +777,7 @@ jobs:
     needs: [verify]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
 
