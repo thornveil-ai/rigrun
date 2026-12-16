@@ -10,8 +10,15 @@ import (
 	"github.com/thornveil-ai/rigrun/internal/offline"
 )
 
+// These two tests flip the process-wide offline switch, so they must not run
+// in parallel with each other or with anything else in the package. Both were
+// marked t.Parallel(), and on the first pull request to the public repository
+// the "online" test ran while the "offline" one had the switch on and failed
+// with "CRL fetch blocked (offline mode)". A serial test runs to completion
+// while every parallel test in the package waits, which is what a global
+// switch needs.
+
 func TestFetchCRL_BlockedInOfflineMode(t *testing.T) {
-	t.Parallel()
 	// Enable offline mode for this test
 	offline.SetOfflineMode(true)
 	t.Cleanup(func() {
@@ -31,7 +38,6 @@ func TestFetchCRL_BlockedInOfflineMode(t *testing.T) {
 }
 
 func TestFetchCRL_AllowedWhenOnline(t *testing.T) {
-	t.Parallel()
 	// Ensure offline mode is disabled
 	offline.SetOfflineMode(false)
 	t.Cleanup(func() {
