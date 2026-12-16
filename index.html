@@ -816,7 +816,7 @@
             <img id="shotImg" src="assets/v030-airgap-refused.png" alt="RigRun Air-gapped Mode refusing web search tool access and keeping turns local" />
           </div>
           <div class="screen-caption">
-            <div id="shotLabel"><strong>Air-gapped Mode active:</strong> cloud health probes and network tools withheld before egress.</div>
+            <div id="shotLabel"><strong>Air-gapped Mode active:</strong> offline warning banner upfront, network tools withheld, and training-data caveats disclosed.</div>
             <span style="font-variant-numeric: tabular-nums; color: var(--ink-3);">Real v0.3.0 build</span>
           </div>
         </div>
@@ -1023,8 +1023,8 @@ pktmon stop &amp;&amp; pktmon etl2pcap C:\rigrun-capture.etl</div>
       const shots = {
         airgap: {
           src: 'assets/v030-airgap-refused.png',
-          alt: 'RigRun Air-gapped Mode refusing web search tool access',
-          label: '<strong>Air-gapped Mode active:</strong> cloud probes and network tools withheld before egress.'
+          alt: 'RigRun Air-gapped Mode refusing web search tool access and stating offline status upfront',
+          label: '<strong>Air-gapped Mode active:</strong> offline warning banner upfront, network tools withheld, and training-data caveats disclosed.'
         },
         sandbox: {
           src: 'assets/v030-airgap-approval.png',
@@ -1038,13 +1038,13 @@ pktmon stop &amp;&amp; pktmon etl2pcap C:\rigrun-capture.etl</div>
         },
         artifacts: {
           src: 'assets/v030-artifact-panel.png',
-          alt: 'Split view showing Thread-Safe LRU Cache design alongside lru_cache.py code artifact panel',
-          label: '<strong>Versioned Artifacts:</strong> structured explanations alongside copy/downloadable source files.'
+          alt: 'Split view showing RSA Small Prime Demonstration alongside rsa_demo.py code artifact panel',
+          label: '<strong>Versioned Artifacts:</strong> structured explanations alongside copy and downloadable source files.'
         },
         research: {
           src: 'assets/v030-research-report.png',
-          alt: 'Research panel displaying 60 gathered sources and credibility breakdown',
-          label: '<strong>Research &amp; Credibility:</strong> source counts, domain spread, and verification notes.'
+          alt: 'Research panel displaying 76 gathered sources, 70% Trust audit confidence breakdown, and export buttons',
+          label: '<strong>Research &amp; Trust Audit:</strong> 76 sources cited, flagged-claim audit, and Docker-free PDF/Word export.'
         },
         gpu: {
           src: 'assets/v030-onboard-model.png',
