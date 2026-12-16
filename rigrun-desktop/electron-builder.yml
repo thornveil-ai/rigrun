@@ -1,0 +1,483 @@
+appId: dev.rigrun.desktop
+productName: RigRun
+copyright: Copyright (c) 2024-2026 Jesse Morgan
+
+# ---------------------------------------------------------------------------
+# THE PACKAGED BUILD GETS ITS OWN PROFILE DIRECTORY (FINISH.md P0-2641/P0-2763).
+#
+# Electron derives `app.getPath('userData')` from `app.getName()`, which is
+# `productName` from the app's OWN package.json when present and `name`
+# otherwise. `rigrun-desktop/package.json` sets only `name`, so BOTH a source
+# checkout (`npm run dev:electron`) and the installed product resolved
+# `%APPDATA%\rigrun-desktop` -- one directory, two installations.
+#
+# What that cost, measured rather than reasoned: 67A installed the packaged
+# build on the owner's machine and the first screen was not the onboarding
+# wizard, it was twenty-five dev-run conversations, because the install adopted
+# a profile that already held 7,192 files. The wizard could not be reached on
+# the owner's machine BY INSTALLING THE PRODUCT, so every first-run result this
+# project has recorded came from a redirected profile instead.
+#
+# `extraMetadata` is merged into the package.json that is packed into app.asar
+# and nowhere else, so this separates the two without touching the source
+# package.json:
+#
+#   source checkout  -> name        -> %APPDATA%\rigrun-desktop   (unchanged)
+#   packaged build   -> productName -> %APPDATA%\RigRun           (virgin)
+#
+# Measured against electron 40.6.0 with nothing else varying:
+#   {"name":"rigrun-desktop"}                     -> ...\Roaming\rigrun-desktop
+#   {"name":"rigrun-desktop","productName":"RigRun"} -> ...\Roaming\RigRun
+#
+# `productName` above is electron-builder's OWN key -- it names the executable
+# and the install directory and has never reached the packed metadata. The two
+# must stay equal; scripts/check.mjs runs a test that fails if they diverge.
+#
+# Safe to change: no installer for this product has ever been published, so
+# there is no installed base whose profile this moves. The uninstaller already
+# removes `$APPDATA\RigRun` (resources/installer/installer.nsh), which was dead
+# text until now.
+# ---------------------------------------------------------------------------
+extraMetadata:
+  productName: RigRun
+
+afterSign: scripts/notarize.js
+
+# FINISH.md P0-121. Runs the third-party licence gate inside electron-builder,
+# before any app directory is written. It is here rather than only in
+# package.json because .github/workflows/release.yml:372 packages with a bare
+# `npx electron-builder --"$TARGET" --publish never` and never runs dist:win, so
+# every npm-script guard is invisible to the lane that builds what users
+# download. beforePack has no such escape hatch. It throws on exit 1 AND on
+# exit 2 ("could not check") — see scripts/before-pack.js.
+beforePack: scripts/before-pack.js
+
+# FINISH.md P0-121. Verifies THIRD_PARTY_NOTICES.txt is PHYSICALLY in the packed
+# output, byte-identical to what beforePack generated. The extraFiles entry below is
+# a check on the CONFIG; this is a check on the ARTEFACT. release.yml:503 already
+# records why those are different failures for the backend binary.
+afterPack: scripts/after-pack.js
+
+# FINISH.md P0-187. The build log printed "signing with signtool.exe" four times
+# and produced three files Get-AuthenticodeSignature calls NotSigned. This hook
+# makes the build state its own result and refuses when the statement and the
+# files disagree — in EITHER direction.
+#
+# It is here and not at afterPack or afterSign because neither can see the
+# answer: afterPack runs BEFORE signing (platformPackager.js:246 vs :256), and
+# afterSign runs only when signing actually happened (platformPackager.js:333),
+# so a gate there is switched off by the exact condition it exists to detect.
+# afterAllArtifactBuild runs unconditionally, after targets are assembled, and a
+# throw rejects the build (app-builder-lib/out/index.js:55-80).
+#
+# Windows only. macOS is deliberately untouched — see P0-119 and the comment in
+# scripts/after-all-artifact-build.js; nothing here can block a $0 release.
+afterAllArtifactBuild: scripts/after-all-artifact-build.js
+
+directories:
+  output: release
+  buildResources: resources
+
+# ---------------------------------------------------------------------------
+# extraResources — every entry here is GATED by
+# .github/scripts/check-packaging.mjs. Read that script before adding one.
+#
+# `resources/backend/` is the only entry, and the gate enforces that. In a fresh
+# checkout it holds only .gitkeep and README.txt (the Go server is a build
+# product, never committed), so packaging without building it first yields an
+# installer with no server inside — and succeeds. That is what
+# .github/scripts/check-backend-binary.mjs exists to stop.
+#
+# `resources/ollama/` and `resources/pyros/` used to be copied here too, with
+# `filter: ["**/*"]`, and each contained exactly one tracked file: a developer
+# README. No OllamaSetup.exe or pyros.exe has ever been committed to this repo
+# (`git log --all --diff-filter=A` over both names returns nothing), nothing in
+# HEAD stages either one, and no pyros source exists anywhere. Both runtime
+# readers — electron/main/pyros-process.ts and electron/main/ipc/setup.ts — are
+# existsSync-guarded with an explicit absent-branch, so the empty directories
+# broke nothing at runtime; they simply shipped two developer READMEs into every
+# user's install directory. They were vestigial, so they are no longer copied.
+# See FINISH.md P5-17.
+#
+# The exclusions keep developer-machine debris out of shipped installers: this
+# tree currently carries rigrun-server.exe~ and rigrun-server.exe.pre-2026-08-19
+# beside the real binary, 42MB of dead weight that a local `npm run dist:win`
+# would otherwise package. README.txt and .gitkeep are excluded for the same
+# reason — they are instructions to a developer, not payload for a user.
+# ---------------------------------------------------------------------------
+extraResources:
+  - from: "resources/backend/"
+    to: "backend"
+    filter: ["**/*", "!*~", "!*.pre-*", "!.gitkeep", "!README.txt"]
+
+  # -------------------------------------------------------------------------
+  # FINISH.md P3-241(a). The Elite model-quality evaluator is DEAD in every
+  # packaged build without this entry. go-server/cmd/serve/main.go:487-497
+  # resolves its prompt corpus relative to its OWN executable:
+  #
+  #     filepath.Join(filepath.Dir(exePath), "tests", "model-quality", "test-prompts.json")
+  #
+  # extraResources puts rigrun-server.exe at resources/backend/, so filepath.Dir
+  # is resources/backend and the corpus has to land at
+  # resources/backend/tests/model-quality/test-prompts.json. Nothing copied it,
+  # so every installed build logged
+  #   "Warning: evaluator unavailable: read prompts: open ...: The system cannot
+  #    find the path specified."
+  # and set evaluator = nil. A feature that is present in the menu and never
+  # works is worse than one that is absent.
+  #
+  # THE FILTER IS AN ALLOWLIST, NOT AN EXCLUDE LIST, AND THAT IS DELIBERATE.
+  # rigrun-desktop/tests/model-quality/ is a DEVELOPER directory: it also holds
+  # crash.log, a 237 KB test-results.log, three large .ts runners, and
+  # results/ and screenshots/ subdirectories. An exclude-list filter ("**/*"
+  # minus known junk) would ship every future file anyone drops in there. A
+  # single-entry allowlist ships exactly one file and fails closed: a new file
+  # in that directory cannot reach a user without someone editing this line.
+  #
+  # .github/scripts/check-packaging.mjs RULE 2 understands this shape — see the
+  # filterCanMatch() reasoning there — and RULE 4 is the gate that catches the
+  # NEXT file of this class, by scanning the Go source for exe-relative reads.
+  # -------------------------------------------------------------------------
+  - from: "tests/model-quality/"
+    to: "backend/tests/model-quality"
+    filter: ["test-prompts.json"]
+
+  # -------------------------------------------------------------------------
+  # FINISH.md P0-1631. THE RECIPE FOR THE CONTAINER CODE MODE RUNS IN.
+  #
+  # Without this entry Code Mode cannot run on any machine on earth, and that
+  # is not an exaggeration of a packaging nit: `rigrun-sandbox:latest` is
+  # compiled into the product (internal/sandbox/types.go:47 and :183), and
+  # until this row the ONLY thing that produced it was a hand-typed
+  # `docker build` line in a COMMENT at the top of go-server/sandbox/Dockerfile.
+  # Nothing in .github/workflows/, before-pack.js, after-pack.js, this file or
+  # rigrun-desktop/scripts/ built it; the installer did not carry it; no
+  # registry served it. A stranger who installed RigRun, installed Docker and
+  # did everything else right got, on the first line of code they ran:
+  #
+  #     pull access denied for rigrun-sandbox, repository does not exist
+  #
+  # THE IMAGE ITSELF IS NOT SHIPPED, AND THAT IS A MEASURED DECISION. A clean
+  # build of this Dockerfile produces 1.35 GB; the whole Windows installer is
+  # ~200 MB. It is also a LINUX image, so it would have to ride inside the
+  # macOS and Windows installers to be useful, and every packaging leg would
+  # need a working Docker daemon on the build machine. The server builds it
+  # instead, once, in the background, on first use — measured at 91 s cold on
+  # the owner's box — and says so while it does. A registry would be the third
+  # option; it is not $0, and the free case (GHCR for a public package) is
+  # unavailable while thornveil-ai/rigrun is private (see `publish:` below).
+  #
+  # WHY A SINGLE-FILE ALLOWLIST. The Dockerfile is a pure FROM/RUN recipe with
+  # no COPY and no ADD, so the build context is its own directory and one file
+  # is sufficient. sandbox.TestShippedDockerfileNeedsNoBuildContext holds that
+  # property, because a COPY added later would reference something the
+  # installer does not carry.
+  #
+  # ../go-server/sandbox/ IS DELIBERATE AND IS NOT A COPY. Same argument as
+  # ../NOTICE in extraFiles: a duplicated file is a file that goes stale, and
+  # the stale one is the one that ships. The server and the installer read the
+  # same bytes.
+  #
+  # GATED, AND THE GATE IS WHAT MAKES THIS FIX HOLD. image.go resolves the
+  # recipe at filepath.Join(filepath.Dir(exePath), "sandbox", "Dockerfile"),
+  # which is the shape .github/scripts/check-packaging.mjs RULE 4 scans for, so
+  # deleting this entry FAILS that gate rather than silently reinstating
+  # P0-1631; and rigrun-desktop/scripts/after-pack.js re-reads the packed
+  # directory and requires the file to physically be there, byte-identical.
+  # Both read rigrun-desktop/scripts/backend-payload.json, so the config check
+  # and the artefact check cannot drift.
+  # -------------------------------------------------------------------------
+  - from: "../go-server/sandbox/"
+    to: "backend/sandbox"
+    filter: ["Dockerfile"]
+
+# ---------------------------------------------------------------------------
+# extraFiles — THIRD_PARTY_NOTICES.txt, and nothing else.
+#
+# FINISH.md P0-121. This app bundles 338 other people's npm packages inside
+# resources/app.asar and redistributes them to every user who runs the installer.
+# MIT, BSD-2/3, Apache-2.0 and CC-BY-4.0 all make that conditional on the licence
+# notice travelling with the binary. It was not travelling: the `files:` block
+# below carries `!node_modules/**/*.{md,ts,map}` to keep READMEs out of a 200MB
+# installer, and that same glob deletes LICENSE.md — which is how a large share
+# of npm packages ship their licence.
+#
+# Measured against the real artefact rather than assumed. @electron/asar
+# listPackage over a packed resources/app.asar returns 19,245 entries under
+# node_modules and ZERO of them ending in .md. Of the 338 packages in the
+# production closure, 285 publish a licence file the globs leave alone, 42
+# publish one ONLY as .md and therefore lost it entirely — `next` among them —
+# and 11 publish none at all upstream.
+#
+# `nsis.license: LICENSE` below is NOT this. That is RigRun's own AGPL text,
+# shown as the installer click-through EULA.
+#
+# WHY extraFiles AND NOT THE OTHER TWO MECHANISMS:
+#   files:          would bury it inside app.asar, unreadable without tooling,
+#                   in the very block whose globs caused the defect.
+#   extraResources: .github/scripts/check-packaging.mjs calls readdirSync() on
+#                   each extraResources `from:`. A FILE there throws ENOTDIR and
+#                   takes that gate down with it. extraResources is for dirs.
+#   extraFiles:     lands at the install root beside Electron's own
+#                   LICENSE.electron.txt and LICENSES.chromium.html. Literal
+#                   from/to, no glob evaluation, so nothing in `files:` applies.
+#
+# The file is a gitignored BUILD PRODUCT, regenerated by the beforePack hook on
+# every pack and verified in the packed output by afterPack. `npm run
+# licences:gate` is the PR-time check: it fails if a packaged dependency carries
+# an unadjudicated licence, if the dependency walk goes blind, or if this entry
+# or either hook is removed.
+# ---------------------------------------------------------------------------
+extraFiles:
+  - from: THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
+
+  # ---------------------------------------------------------------------------
+  # FINISH.md P3-241(b). RIGRUN'S OWN LICENCE TEXT, IN THE INSTALLED TREE.
+  #
+  # Measured, not assumed: release/win-unpacked/ contained exactly two licence
+  # files — LICENSE.electron.txt and LICENSES.chromium.html, both placed there by
+  # Electron itself. The AGPL text RigRun is distributed under was not in the
+  # installed tree at all.
+  #
+  # `nsis.license: LICENSE` below is NOT this and does not substitute for it. That
+  # renders the AGPL as the installer's click-through EULA — a page you scroll past
+  # once, during install, which NSIS does not write to disk. AGPL-3.0 §4 requires
+  # the licence to travel WITH the conveyed work, and §13 plus the source-offer in
+  # NOTICE are what tell a recipient how to exercise those rights. A user who
+  # installs RigRun and later wants to know their rights has no file to open.
+  #
+  # NOTICE lives at the REPOSITORY root, not in rigrun-desktop/, because it covers
+  # the Go server and the desktop app together — it is the Thornveil distribution
+  # statement and the written offer of source. `../NOTICE` is deliberate rather
+  # than a copy: a duplicated licence notice is a notice that goes stale, and the
+  # stale one is the one that ships. extraFiles takes a literal from/to with no
+  # glob evaluation, so the parent-relative path resolves against the project dir
+  # and nothing in `files:` applies to it.
+  #
+  # VERIFIED IN THE ARTEFACT, not just here: scripts/after-pack.js re-reads the
+  # packed directory. A config entry that resolves to nothing is exactly the
+  # failure release.yml:503 describes for the backend binary.
+  # ---------------------------------------------------------------------------
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: ../NOTICE
+    to: NOTICE.txt
+
+files:
+  - dist-electron/**/*
+  - out/**/*
+  - public/**/*
+  - "!node_modules/**/{test,tests,__tests__}/**"
+  - "!node_modules/**/*.{md,ts,map}"
+  - "!node_modules/.cache/**"
+  - "!dist-electron/**/*.map"
+
+  # -------------------------------------------------------------------------
+  # FINISH.md P3-243. THE NEXT.JS BUILD TOOLCHAIN IS NOT RUNTIME PAYLOAD.
+  #
+  # `next` is in `dependencies` (package.json), so electron-builder's production
+  # dependency walk pulled it — and its optional native peers — into app.asar.
+  # Measured against the real artefact (release/win-unpacked/resources/app.asar,
+  # 14,164 entries) by summing the asar header's own file sizes:
+  #
+  #     @next/swc-win32-x64-msvc   122.06 MB   <- Rust compiler for `next build`
+  #     next                        70.74 MB
+  #     @img/sharp-win32-x64         18.96 MB   <- image optimiser
+  #     caniuse-lite                  2.23 MB   <- browserslist data, build-time
+  #     ------------------------------------
+  #                                214.0 MB of a 281 MB node_modules payload
+  #
+  # NONE of it can execute in a packaged build, and the reason is structural
+  # rather than a judgement call:
+  #
+  #   1. next.config.mjs:49 sets `output: 'export'` for every non-dev build. The
+  #      renderer is a STATIC EXPORT. There is no Next server, no SSR, no API
+  #      route, and no `next start` anywhere in package.json or electron/.
+  #   2. electron/main/index.ts:115-139 serves the renderer itself, via
+  #      `protocol.handle('app', ...)` over `path.resolve(app.getAppPath(),
+  #      'out')`. window.ts:396 loads `app://localhost/index.html`. The Next
+  #      runtime is not in that path.
+  #   3. Electron main is compiled by PLAIN TSC, not bundled — package.json:24
+  #      `tsc -p electron/tsconfig.json`. That matters: every `require()` it
+  #      emits resolves against node_modules at runtime, so the set of packages
+  #      the main process needs is exactly the set it requires. Enumerated over
+  #      ALL of dist-electron, that set is:
+  #           electron, electron-log, electron-store, electron-updater
+  #      plus node builtins. `next` is not in it, and neither is anything here.
+  #   4. Nothing in out/ requires the `next` package. Static export inlines the
+  #      framework runtime into out/_next/static/chunks/*.js; those chunks are
+  #      self-contained. The four first-party `next/*` imports (next/font,
+  #      next/link, next/navigation, and a type-only next Metadata) are all in
+  #      src/app/ RENDERER code and are resolved at BUILD time — the fonts they
+  #      pull land in out/_next/static/media/ as 13 hashed .woff2 files.
+  #   5. @img/sharp is Next's image optimiser. next.config.mjs:52 sets
+  #      `images: { unoptimized: true }`, which is mandatory under `output:
+  #      'export'` — so it is unreachable even during the build.
+  #
+  # This is also a COLD-START fix, not only a disk fix. P0-165 measures an
+  # 11-second cold start, and the asar is the floor under it: Electron reads and
+  # validates the archive header at startup, and the installer NSIS-decompresses
+  # the whole thing on install.
+  #
+  # WHY `files:` EXCLUSION RATHER THAN MOVING `next` TO devDependencies.
+  # Moving it is the tidier statement of intent and would drop all of this with
+  # no globs at all — but it changes what `npm ci --omit=dev` installs, and CI
+  # runs `npm run build` (which IS `next build`) after exactly that install. A
+  # files: exclusion changes ONLY what gets packaged, and is therefore the lever
+  # with no blast radius outside this file. The dependency-placement question is
+  # left recorded rather than silently answered.
+  #
+  # GATED BY scripts/after-pack.js, which re-reads the packed app.asar and fails
+  # the build if any of these reappear or if the archive exceeds its budget.
+  # That check is on the ARTEFACT, not this config, because release.yml:372
+  # packages with a bare `npx electron-builder` and a glob that looks right is
+  # not a file that shipped.
+  # -------------------------------------------------------------------------
+  - "!node_modules/next/**"
+  - "!node_modules/@next/**"
+  - "!node_modules/@img/**"
+  - "!node_modules/caniuse-lite/**"
+  # FINISH.md P0-271 / P0-2965. SAME ARGUMENT AS `next` ABOVE, AND IT IS
+  # MEASURED. These two globs are now BELT-AND-BRACES: `pdfjs-dist` was moved
+  # to devDependencies at wave 69, so electron-builder's production walk does
+  # not reach it or its optional `@napi-rs/canvas` at all. Measured on this
+  # tree: the production closure went 332 -> 329 packaged dependencies and
+  # 51.89 MB left app.asar (15.82 MB of pdfjs-dist and 36.07 MB of
+  # @napi-rs/canvas, both counted AFTER the .md/.ts/.map globs above). 69A had
+  # measured app.asar at 137.28 MB against a 100 MB budget with it in
+  # `dependencies`; the budget was not nudged.
+  #
+  # `npm ci --legacy-peer-deps` is what every workflow runs -- no `--omit=dev`
+  # anywhere in .github/workflows -- so a devDependency IS installed before
+  # `npm run build`, which is what `next`'s comment above was conservatively
+  # unsure about. The `prebuild` hook that stages public/pdfjs/ needs the
+  # package on disk and gets it.
+  #
+  # `pdfjs-dist` is a RENDERER dependency and the renderer is a static export,
+  # so webpack has already inlined it: `next build` emits it as
+  # out/_next/static/chunks/9b0008ae.*.js, 371,910 bytes, and index.html does
+  # NOT reference that chunk -- it is fetched only when a PDF is previewed.
+  # Nothing in dist-electron requires it (the main process's require set is
+  # electron, electron-log, electron-store, electron-updater and builtins).
+  #
+  # `@napi-rs/canvas` is pdfjs-dist's OPTIONAL dependency, 37 MB of
+  # per-platform native addons, and it exists so pdf.js can rasterise in
+  # NODE. The renderer has the browser's own canvas. It is unreachable by
+  # construction, not merely unused.
+  #
+  # What DOES ship is public/pdfjs/ -> out/pdfjs/ (2.85 MB: the worker, the
+  # base-14 standard fonts and the CID cmaps), carried by the `out/**/*` and
+  # `public/**/*` entries above. Those are the runtime assets; the package
+  # directory is build input.
+  - "!node_modules/pdfjs-dist/**"
+  - "!node_modules/@napi-rs/**"
+  # FINISH.md P3-155. electron/tsconfig.json is where test files stopped being
+  # COMPILED into dist-electron; this is where they stop being PACKAGED even if a
+  # dist-electron built by something else still contains them. The two are
+  # different failures — the first is "the ship build emits doubles", the second
+  # is "a stale or hand-built dist-electron is lying around" — and the second is
+  # the state this checkout was found in.
+  - "!dist-electron/**/__tests__/**"
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: resources/icon.ico
+  artifactName: "RigRun-${version}-win-${arch}.${ext}"
+  requestedExecutionLevel: asInvoker
+  # electron-builder 26 moved signingHashAlgorithms under signtoolOptions
+  signtoolOptions:
+    signingHashAlgorithms:
+      - sha256
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  license: LICENSE
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: RigRun
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  installerHeader: resources/installer/installer-header.bmp
+  installerSidebar: resources/installer/installer-sidebar.bmp
+  include: resources/installer/installer.nsh
+
+mac:
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  # public/icons/icon.icns never existed — rigrun-desktop/public/ holds only
+  # favicon.svg, and no .icns is tracked anywhere in the repo. electron-builder
+  # generates the icns from a >=512x512 png, and resources/icon-512.png is one.
+  # (Unverified against a real macOS package run — see FINISH.md P5-7.)
+  icon: resources/icon-512.png
+  artifactName: "RigRun-${version}-mac-${arch}.${ext}"
+  hardenedRuntime: true
+  # FINISH.md P0-110. `binaries` names Mach-O files inside the bundle that are
+  # NOT reachable by electron-builder's own walk and would otherwise go
+  # unsigned. app-builder-lib resolves a relative entry against the .app path
+  # (macPackager.js:271-283 — `path.resolve(appPath, d)` when the string is not
+  # an existing path on disk), so this is relative to RigRun.app/.
+  #
+  # The entry is not optional. .github/workflows/release.yml builds a UNIVERSAL
+  # rigrun-server with `lipo` and drops it at resources/backend/, which
+  # extraResources copies to Contents/Resources/backend/rigrun-server. With
+  # hardenedRuntime on, an unsigned nested executable inside a signed bundle is
+  # a notarization rejection (notarytool returns Invalid), and the artifact that
+  # comes out the other side is a partially-signed .app — worse than an unsigned
+  # one, because "Open Anyway" does not work when the Team ID does not match.
+  #
+  # NOT VERIFIED ON macOS. Nothing in this repository has ever run the macOS
+  # packaging leg (FINISH.md P5-7), and it cannot be run from the Windows
+  # workstation this was written on. What IS proven is that the release lane now
+  # refuses rather than shipping the broken artifact: scripts/notarize.js throws
+  # without Apple credentials, and release.yml runs codesign/spctl/stapler as a
+  # hard gate after packaging.
+  binaries:
+    - Contents/Resources/backend/rigrun-server
+  # Stays false, and this is NOT the fail-open it looks like.
+  #
+  # electron-builder's gatekeeperAssess runs `spctl --assess` at the END OF
+  # SIGNING — before the afterSign hook, i.e. before notarization. A correctly
+  # signed Developer ID app is REJECTED by spctl at that moment, because
+  # Gatekeeper wants a notarization ticket the app cannot have yet. Turning this
+  # on would fail every correct build and pass none.
+  #
+  # The assessment still happens; it happens where it can succeed. release.yml's
+  # "macOS bundle is signed, notarized and stapled" step runs
+  # `codesign --verify --deep --strict`, `spctl --assess --type execute` and
+  # `xcrun stapler validate` AFTER notarization, and fails the release if any of
+  # them refuses. That is the Jan pattern, placed at the only point in the
+  # pipeline where it means anything.
+  gatekeeperAssess: false
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+  # Same missing-path defect as mac.icon above. electron-builder accepts a single
+  # >=512x512 png here and derives the rest of the Linux icon sizes from it.
+  icon: resources/icon-512.png
+  artifactName: "RigRun-${version}-linux-${arch}.${ext}"
+  category: Utility
+
+publish:
+  provider: github
+  # Releases are published from thornveil-ai/rigrun.
+  # Day-to-day development happens in a separate private repository, so this
+  # block is the single source of truth for the release target rather than `origin`.
+  # When the releases endpoint returns 404 or the latest Release has no latest.yml,
+  # electron/main/updater.ts classifies the missing feed as noUpdateAvailableYet.
+  owner: thornveil-ai
+  repo: rigrun
+  releaseType: release

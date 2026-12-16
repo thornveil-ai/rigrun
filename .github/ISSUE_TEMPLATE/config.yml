@@ -1,0 +1,38 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# FINISH.md P0-122 -- route a security reporter away from the public issue form.
+#
+# WHY THIS FILE EXISTS AT ALL. SECURITY.md only helps somebody who thinks to
+# look for it. The person who has just found a marking-bypass is standing on
+# "New issue", and until this file existed the only things on that screen were
+# "Bug report" and "Feature request" -- so the private channel was one directory
+# listing away from a reporter who had already decided what to do.
+#
+# blank_issues_enabled stays TRUE deliberately. Forcing every report through a
+# template is how a reporter who does not fit one gives up; the goal here is to
+# put the security route in front of them, not to narrow the funnel.
+
+blank_issues_enabled: true
+
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/thornveil-ai/rigrun/security/advisories/new
+    about: >-
+      Do NOT open a public issue for a security defect. This opens a private
+      report visible only to the maintainers. Read SECURITY.md first for what is
+      in scope and what to expect -- model output quality and prompt injection
+      that only changes what the model SAYS are normal issues, not security
+      reports.
+
+  - name: Security policy, scope and response times
+    url: https://github.com/thornveil-ai/rigrun/blob/main/SECURITY.md
+    about: >-
+      What counts as a vulnerability, how long a reply takes, and the
+      coordinated-disclosure terms.
+
+  - name: Licensing, the CLA, and commercial questions
+    url: mailto:licensing@thornveil.ai
+    about: >-
+      AGPL-3.0 questions and contributor-licence-agreement matters. This inbox
+      is NOT a security channel; a vulnerability sent here will be delayed.

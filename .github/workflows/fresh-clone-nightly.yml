@@ -1,0 +1,122 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# =============================================================================
+# FINISH.md P4-15 — the full fresh-clone check, nightly.
+#
+# WHY THIS IS A SEPARATE FILE AND NOT A JOB IN ci.yml
+# ---------------------------------------------------
+# A `schedule:` trigger added to ci.yml would fire every job in it — three
+# operating systems of Go tests, coverage, race detection, FIPS — once a night,
+# for the sake of one job. Job-level `if:` conditions on eight jobs to suppress
+# that is eight chances to get a condition wrong, and ci-status computes its
+# verdict from `needs`, which behaves differently for skipped jobs. A separate
+# file has exactly one trigger and exactly one job.
+#
+# WHY NIGHTLY AND NOT PER-PR
+# --------------------------
+# Measured on a 9950X workstation, on a real clone of this repository:
+#
+#     git clone --depth 1 (53MB, 2351 files)     5.9s
+#     npm ci --legacy-peer-deps (warm cache)    25.8s
+#     go build ./...                            19.8s
+#
+# so the full lane is minutes, not hours, and the honest reason it is not on
+# the PR path is not cost — it is that ci.yml already runs the desktop lane and
+# the Go lane against actions/checkout, which IS a fresh clone. Running the same
+# build a second time inside a clone-of-the-clone buys very little per PR.
+#
+# What it buys NIGHTLY is different, and is the reason this file exists:
+#
+#   1. THE DESKTOP AND GO TREES STILL GET NOTHING ELSE AT THIS TIER. The PR
+#      path runs --tier=fast; the full lane -- npm ci, every desktop gate,
+#      both typechecks, vitest, next build, the Electron bundle,
+#      build-storybook, `go build ./...` and `go test ./...` -- runs from a
+#      MATERIALISED clone only here and in the release lane.
+#
+#      `go test ./...` joined that list under FINISH.md P0-59, and it is why
+#      the timeout below is not a formality: the Go suite is roughly fifteen
+#      minutes on its own. It had been left out on the argument that CI
+#      already runs it from an actions/checkout. The cost of that argument was
+#      a --tier=full run reporting OK, over thirteen steps, in a clone where
+#      `go test ./...` was RED: a test FIXTURE (go-server/openapi-undocumented
+#      .txt, read by openapi_contract_test.go) had been caught by an ignore
+#      rule, and `go build` cannot see that class of missing file at all.
+#
+#      This bullet used to read "rigrun_mobile/ HAS NO CI JOB", and the
+#      mobile lane in check-fresh-clone.mjs was the only coverage that tree
+#      had anywhere. rigrun_mobile/ was split into its own repository
+#      (FINISH.md P5-9), where flutter_tests.yml runs pub get + build_runner
+#      + analyze from a real checkout on EVERY push -- strictly more than a
+#      nightly. The lane, and the Setup Flutter step that fed it, are gone
+#      from this file rather than left to skip forever.
+#
+#   2. main can rot between releases. The defect class is created by a commit
+#      that omits a file; the cost lands on whoever clones next. A nightly puts
+#      a bound of one day on how long that can go unnoticed, instead of "until
+#      the next release" or "until an agent trips over it by accident", which
+#      is how all fourteen known cases were actually found.
+#
+# The PR path gets --tier=fast in ci.yml's packaging job. This is the rest.
+# =============================================================================
+
+name: Fresh clone (full)
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-clone-nightly
+  cancel-in-progress: true
+
+jobs:
+  fresh-clone-full:
+    name: Fresh clone builds and passes its own gates
+    runs-on: ubuntu-24.04
+    # A full desktop build plus a Go build AND the Go test suite inside a
+    # materialised tree. The default 360-minute limit is far more rope than this
+    # needs, and a hung npm ci should be a failure inside the hour, not six of
+    # them -- but 60 stopped being that number when `go test ./...` (roughly
+    # fifteen minutes, and the orchestrator package alone is six) joined the
+    # full tier under P0-59. A ceiling a healthy job can hit reports a defect it
+    # caused, which is the same lie in the other direction.
+    timeout-minutes: 90
+
+    steps:
+      # fetch-depth: 0 because check-fresh-clone.mjs --from=head clones the
+      # checkout with `git clone --depth 1 file://...`, and cloning from a
+      # shallow repository is refused by older git and awkward in all of them.
+      # A full history here costs seconds and removes the class of failure
+      # where the gate is red because of how it was checked out.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: rigrun-desktop/package-lock.json
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: go-server/go.sum
+
+      # A `Setup Flutter` step stood here to feed check-fresh-clone.mjs's mobile
+      # lane, pinned by `flutter-version-file: rigrun_mobile/.fvmrc` (3.44.4,
+      # FINISH.md P3-14). Both the lane and the tree it built moved to the
+      # rigrun-mobile repository at the split (P5-9), so installing a Flutter
+      # toolchain here would now be several minutes spent on nothing.
+
+      - name: Fresh clone builds and passes its own gates
+        run: node .github/scripts/check-fresh-clone.mjs --from=head --tier=full

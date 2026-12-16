@@ -1,0 +1,594 @@
+// Copyright (c) 2024-2026 Jesse Morgan
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package cache provides exact-match and semantic caching for LLM query responses.
+package cache
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"sync"
+	"testing"
+	"time"
+)
+
+// =============================================================================
+// CosineSimilarity TESTS
+// =============================================================================
+
+func TestCosineSimilarity(t *testing.T) {
+	tests := []struct {
+		name    string
+		a, b    []float64
+		wantMin float64
+		wantMax float64
+	}{
+		{
+			name:    "identical vectors",
+			a:       []float64{1, 0, 0},
+			b:       []float64{1, 0, 0},
+			wantMin: 1.0,
+			wantMax: 1.0,
+		},
+		{
+			name:    "orthogonal vectors",
+			a:       []float64{1, 0},
+			b:       []float64{0, 1},
+			wantMin: 0.0,
+			wantMax: 0.0,
+		},
+		{
+			name:    "opposite vectors",
+			a:       []float64{1, 0},
+			b:       []float64{-1, 0},
+			wantMin: -1.0,
+			wantMax: -1.0,
+		},
+		{
+			name:    "similar vectors",
+			a:       []float64{0.9, 0.1},
+			b:       []float64{0.8, 0.2},
+			wantMin: 0.9,
+			wantMax: 1.0,
+		},
+		{
+			name:    "length mismatch returns zero",
+			a:       []float64{1, 2},
+			b:       []float64{1},
+			wantMin: 0.0,
+			wantMax: 0.0,
+		},
+		{
+			name:    "empty vectors return zero",
+			a:       []float64{},
+			b:       []float64{},
+			wantMin: 0.0,
+			wantMax: 0.0,
+		},
+		{
+			name:    "zero vector returns zero",
+			a:       []float64{0, 0, 0},
+			b:       []float64{1, 2, 3},
+			wantMin: 0.0,
+			wantMax: 0.0,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := CosineSimilarity(tc.a, tc.b)
+			if got < tc.wantMin-1e-9 || got > tc.wantMax+1e-9 {
+				t.Errorf("CosineSimilarity() = %f, want in [%f, %f]", got, tc.wantMin, tc.wantMax)
+			}
+		})
+	}
+}
+
+func TestCosineSimilarity_Symmetric(t *testing.T) {
+	a := []float64{0.3, 0.7, 0.1}
+	b := []float64{0.6, 0.2, 0.9}
+	if math.Abs(CosineSimilarity(a, b)-CosineSimilarity(b, a)) > 1e-9 {
+		t.Error("CosineSimilarity should be symmetric")
+	}
+}
+
+// =============================================================================
+// SimpleHashEmbedding TESTS
+// =============================================================================
+
+func TestSimpleHashEmbedding(t *testing.T) {
+	t.Run("returns 32-element vector", func(t *testing.T) {
+		emb, err := SimpleHashEmbedding("hello world")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(emb) != 32 {
+			t.Errorf("expected 32 elements, got %d", len(emb))
+		}
+	})
+
+	t.Run("values in [0,1]", func(t *testing.T) {
+		emb, err := SimpleHashEmbedding("test query")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		for i, v := range emb {
+			if v < 0 || v > 1 {
+				t.Errorf("element %d = %f, want in [0, 1]", i, v)
+			}
+		}
+	})
+
+	t.Run("deterministic", func(t *testing.T) {
+		a, _ := SimpleHashEmbedding("same query")
+		b, _ := SimpleHashEmbedding("same query")
+		for i := range a {
+			if a[i] != b[i] {
+				t.Errorf("element %d: got %f and %f, want equal", i, a[i], b[i])
+			}
+		}
+	})
+
+	t.Run("different queries produce different embeddings", func(t *testing.T) {
+		a, _ := SimpleHashEmbedding("query one")
+		b, _ := SimpleHashEmbedding("query two")
+		same := true
+		for i := range a {
+			if a[i] != b[i] {
+				same = false
+				break
+			}
+		}
+		if same {
+			t.Error("different queries should produce different embeddings")
+		}
+	})
+
+	t.Run("same query with different whitespace normalizes", func(t *testing.T) {
+		a, _ := SimpleHashEmbedding("  hello  ")
+		b, _ := SimpleHashEmbedding("hello")
+		for i := range a {
+			if a[i] != b[i] {
+				t.Errorf("whitespace should be trimmed: element %d differs", i)
+			}
+		}
+	})
+}
+
+// =============================================================================
+// ExactCache TESTS
+// =============================================================================
+
+func TestExactCache_HitAndMiss(t *testing.T) {
+	c := NewDefaultExactCache()
+	key := hashQuery("what is Go?")
+
+	t.Run("miss on empty cache", func(t *testing.T) {
+		_, ok := c.get(key)
+		if ok {
+			t.Error("expected miss on empty cache")
+		}
+	})
+
+	t.Run("hit after put", func(t *testing.T) {
+		c.put(key, exactEntry{
+			Query:     "what is Go?",
+			Response:  "Go is a statically typed compiled language.",
+			Tier:      "local",
+			CreatedAt: time.Now(),
+		})
+		entry, ok := c.get(key)
+		if !ok {
+			t.Fatal("expected hit after put")
+		}
+		if entry.Response != "Go is a statically typed compiled language." {
+			t.Errorf("unexpected response: %s", entry.Response)
+		}
+	})
+}
+
+func TestExactCache_TTLExpiry(t *testing.T) {
+	c := NewDefaultExactCache()
+	c.maxAge = 50 * time.Millisecond
+
+	key := hashQuery("expiring query")
+	c.put(key, exactEntry{
+		Query:     "expiring query",
+		Response:  "response",
+		CreatedAt: time.Now(),
+	})
+
+	// Should hit immediately
+	_, ok := c.get(key)
+	if !ok {
+		t.Fatal("expected hit before TTL expiry")
+	}
+
+	// Wait for expiry
+	time.Sleep(100 * time.Millisecond)
+
+	_, ok = c.get(key)
+	if ok {
+		t.Error("expected miss after TTL expiry")
+	}
+}
+
+func TestExactCache_Stats(t *testing.T) {
+	c := NewDefaultExactCache()
+	key := hashQuery("query")
+	c.put(key, exactEntry{Response: "response", CreatedAt: time.Now()})
+
+	c.get(key)  // hit
+	c.get(key)  // hit
+	c.get(hashQuery("missing")) // miss
+
+	stats := c.Stats()
+	if stats.Hits != 2 {
+		t.Errorf("expected 2 hits, got %d", stats.Hits)
+	}
+	if stats.Misses != 1 {
+		t.Errorf("expected 1 miss, got %d", stats.Misses)
+	}
+	if stats.Size != 1 {
+		t.Errorf("expected size 1, got %d", stats.Size)
+	}
+	if stats.HitRate <= 0 {
+		t.Errorf("expected positive hit rate, got %f", stats.HitRate)
+	}
+}
+
+func TestExactCache_Len(t *testing.T) {
+	c := NewDefaultExactCache()
+	if c.Len() != 0 {
+		t.Errorf("expected 0, got %d", c.Len())
+	}
+	c.put(hashQuery("a"), exactEntry{Response: "1", CreatedAt: time.Now()})
+	c.put(hashQuery("b"), exactEntry{Response: "2", CreatedAt: time.Now()})
+	if c.Len() != 2 {
+		t.Errorf("expected 2, got %d", c.Len())
+	}
+}
+
+func TestExactCache_Clear(t *testing.T) {
+	c := NewDefaultExactCache()
+	c.put(hashQuery("q"), exactEntry{Response: "r", CreatedAt: time.Now()})
+	c.get(hashQuery("q")) // register a hit
+
+	c.Clear()
+
+	if c.Len() != 0 {
+		t.Errorf("expected 0 after clear, got %d", c.Len())
+	}
+	stats := c.Stats()
+	if stats.Hits != 0 || stats.Misses != 0 {
+		t.Error("stats should reset after clear")
+	}
+}
+
+func TestExactCache_Entries(t *testing.T) {
+	c := NewDefaultExactCache()
+	c.put(hashQuery("q1"), exactEntry{Query: "q1", Response: "r1", CreatedAt: time.Now()})
+	c.put(hashQuery("q2"), exactEntry{Query: "q2", Response: "r2", CreatedAt: time.Now()})
+
+	entries := c.Entries()
+	if len(entries) != 2 {
+		t.Errorf("expected 2 entries, got %d", len(entries))
+	}
+}
+
+// =============================================================================
+// ExactCache persistence TESTS
+// =============================================================================
+
+func TestExactCache_SaveAndLoadRoundtrip(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "cache.json")
+
+	// Write
+	c1 := NewDefaultExactCache()
+	c1.put(hashQuery("hello"), exactEntry{
+		Query:     "hello",
+		Response:  "world",
+		Tier:      "local",
+		CreatedAt: time.Now().Truncate(time.Second),
+	})
+	if err := c1.SaveToFile(path); err != nil {
+		t.Fatalf("SaveToFile: %v", err)
+	}
+
+	// Verify file permissions
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("Stat: %v", err)
+	}
+	if info.Mode().Perm() != 0600 {
+		t.Errorf("expected 0600 perms, got %o", info.Mode().Perm())
+	}
+
+	// Read back
+	c2 := NewDefaultExactCache()
+	if err := c2.LoadFromFile(path); err != nil {
+		t.Fatalf("LoadFromFile: %v", err)
+	}
+	if c2.Len() != 1 {
+		t.Errorf("expected 1 entry after load, got %d", c2.Len())
+	}
+	entry, ok := c2.get(hashQuery("hello"))
+	if !ok {
+		t.Fatal("expected hit after load")
+	}
+	if entry.Response != "world" {
+		t.Errorf("unexpected response: %s", entry.Response)
+	}
+}
+
+func TestLoadOrCreateDefault_NewFile(t *testing.T) {
+	// Override home dir via env so we don't pollute real ~/.rigrun
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+
+	c, err := LoadOrCreateDefault()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if c == nil {
+		t.Fatal("expected non-nil cache")
+	}
+	if c.Len() != 0 {
+		t.Errorf("expected empty cache, got %d entries", c.Len())
+	}
+}
+
+// =============================================================================
+// CacheManager TESTS
+// =============================================================================
+
+func TestCacheManager_ExactHit(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	cm.Store("what is Go?", "Go is a compiled language.", "local")
+
+	resp, hitType := cm.Lookup("what is Go?")
+	if hitType != CacheHitExact {
+		t.Errorf("expected CacheHitExact, got %v", hitType)
+	}
+	if resp != "Go is a compiled language." {
+		t.Errorf("unexpected response: %s", resp)
+	}
+}
+
+func TestCacheManager_Miss(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+
+	resp, hitType := cm.Lookup("unknown query")
+	if hitType != CacheHitNone {
+		t.Errorf("expected CacheHitNone, got %v", hitType)
+	}
+	if resp != "" {
+		t.Errorf("expected empty response on miss, got %q", resp)
+	}
+}
+
+func TestCacheManager_SemanticHit(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	cm.SetEmbeddingFunc(SimpleHashEmbedding)
+
+	// Store a query
+	cm.Store("what is Go programming language?", "Go is a compiled language.", "local")
+
+	// Exact same query should hit semantic (and exact) cache
+	resp, hitType := cm.Lookup("what is Go programming language?")
+	if hitType == CacheHitNone {
+		t.Errorf("expected a cache hit, got none")
+	}
+	if resp != "Go is a compiled language." {
+		t.Errorf("unexpected response: %s", resp)
+	}
+}
+
+func TestCacheManager_Stats(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	cm.Store("q1", "r1", "local")
+	cm.Store("q2", "r2", "local")
+
+	cm.Lookup("q1")           // exact hit
+	cm.Lookup("q2")           // exact hit
+	cm.Lookup("missing")      // miss
+	cm.Lookup("also missing") // miss
+
+	stats := cm.Stats()
+	if stats.TotalLookups != 4 {
+		t.Errorf("expected 4 total lookups, got %d", stats.TotalLookups)
+	}
+	if stats.ExactHits != 2 {
+		t.Errorf("expected 2 exact hits, got %d", stats.ExactHits)
+	}
+	if stats.Misses != 2 {
+		t.Errorf("expected 2 misses, got %d", stats.Misses)
+	}
+}
+
+func TestCacheManager_HitRate(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+
+	// No lookups yet
+	if cm.HitRate() != 0.0 {
+		t.Errorf("expected 0.0 hit rate with no lookups, got %f", cm.HitRate())
+	}
+
+	cm.Store("q", "r", "local")
+	cm.Lookup("q")       // hit
+	cm.Lookup("missing") // miss
+
+	rate := cm.HitRate()
+	if math.Abs(rate-0.5) > 1e-9 {
+		t.Errorf("expected 0.5 hit rate, got %f", rate)
+	}
+}
+
+func TestCacheManager_EnableDisable(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	cm.Store("q", "r", "local")
+
+	cm.Disable()
+	_, hitType := cm.Lookup("q")
+	if hitType != CacheHitNone {
+		t.Error("expected miss when cache is disabled")
+	}
+
+	cm.Enable()
+	_, hitType = cm.Lookup("q")
+	if hitType != CacheHitExact {
+		t.Errorf("expected exact hit after re-enabling, got %v", hitType)
+	}
+}
+
+func TestCacheManager_Clear(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	cm.Store("q1", "r1", "local")
+	cm.Store("q2", "r2", "local")
+
+	cm.Clear()
+
+	if cm.ExactCacheSize() != 0 {
+		t.Errorf("expected 0 after clear, got %d", cm.ExactCacheSize())
+	}
+	_, hitType := cm.Lookup("q1")
+	if hitType != CacheHitNone {
+		t.Error("expected miss after clear")
+	}
+}
+
+func TestCacheManager_CacheSizes(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	if cm.ExactCacheSize() != 0 {
+		t.Errorf("expected 0 exact entries, got %d", cm.ExactCacheSize())
+	}
+
+	cm.Store("q1", "r1", "local")
+	cm.Store("q2", "r2", "local")
+
+	if cm.ExactCacheSize() != 2 {
+		t.Errorf("expected 2 exact entries, got %d", cm.ExactCacheSize())
+	}
+}
+
+func TestCacheManager_IsEnabled(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	if !cm.IsEnabled() {
+		t.Error("expected cache to be enabled by default")
+	}
+	cm.Disable()
+	if cm.IsEnabled() {
+		t.Error("expected cache to be disabled")
+	}
+	cm.Enable()
+	if !cm.IsEnabled() {
+		t.Error("expected cache to be enabled after Enable()")
+	}
+}
+
+func TestDefault_Singleton(t *testing.T) {
+	a := Default()
+	b := Default()
+	if a != b {
+		t.Error("Default() should return the same singleton instance")
+	}
+}
+
+func TestCacheHitType_String(t *testing.T) {
+	tests := []struct {
+		hitType CacheHitType
+		want    string
+	}{
+		{CacheHitNone, "none"},
+		{CacheHitExact, "exact"},
+		{CacheHitSemantic, "semantic"},
+		{CacheHitType(99), "none"}, // unknown falls back to "none"
+	}
+	for _, tc := range tests {
+		t.Run(tc.want, func(t *testing.T) {
+			if got := tc.hitType.String(); got != tc.want {
+				t.Errorf("CacheHitType(%d).String() = %q, want %q", tc.hitType, got, tc.want)
+			}
+		})
+	}
+}
+
+// =============================================================================
+// StartCleanup TESTS
+// =============================================================================
+
+func TestCacheManager_StartCleanup(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	cm.exact.maxAge = 30 * time.Millisecond
+
+	cm.Store("expiring", "response", "local")
+
+	stop := cm.StartCleanup(20 * time.Millisecond)
+	defer stop()
+
+	// Entry should exist initially
+	_, ok := cm.exact.get(hashQuery("expiring"))
+	if !ok {
+		t.Fatal("entry should exist before TTL")
+	}
+
+	// Wait for cleanup to run after TTL
+	time.Sleep(100 * time.Millisecond)
+
+	_, ok = cm.exact.get(hashQuery("expiring"))
+	if ok {
+		t.Error("entry should have been cleaned up after TTL")
+	}
+}
+
+// =============================================================================
+// Concurrency TESTS
+// =============================================================================
+
+func TestCacheManager_ConcurrentAccess(t *testing.T) {
+	cm := NewCacheManager(nil, nil)
+	const goroutines = 50
+	const ops = 100
+
+	var wg sync.WaitGroup
+	wg.Add(goroutines)
+
+	for i := 0; i < goroutines; i++ {
+		go func(id int) {
+			defer wg.Done()
+			for j := 0; j < ops; j++ {
+				key := fmt.Sprintf("query-%d-%d", id, j)
+				cm.Store(key, "response", "local")
+				cm.Lookup(key)
+				cm.Stats()
+				cm.HitRate()
+			}
+		}(i)
+	}
+
+	wg.Wait()
+	// No race detector errors = pass
+}
+
+func TestExactCache_ConcurrentAccess(t *testing.T) {
+	c := NewDefaultExactCache()
+	const goroutines = 20
+	var wg sync.WaitGroup
+	wg.Add(goroutines)
+
+	for i := 0; i < goroutines; i++ {
+		go func(id int) {
+			defer wg.Done()
+			key := hashQuery(fmt.Sprintf("key-%d", id))
+			c.put(key, exactEntry{Response: "r", CreatedAt: time.Now()})
+			c.get(key)
+			c.Len()
+			c.Stats()
+		}(i)
+	}
+
+	wg.Wait()

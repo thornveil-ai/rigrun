@@ -1,0 +1,67 @@
+diff --git a/src/api/client.ts b/src/api/client.ts
+index 8a3f2d1..b5c7e9a 100644
+--- a/src/api/client.ts
++++ b/src/api/client.ts
+@@ -1,6 +1,7 @@
+ import { ApiError, ApiResult } from "./types";
+ import { retryWithBackoff } from "./retry";
++import { RateLimiter } from "./rate-limiter";
+
+ const DEFAULT_TIMEOUT = 30000;
+ const MAX_RETRIES = 3;
+@@ -12,16 +13,23 @@ interface ClientOptions {
+
+ export class ApiClient {
+   private baseUrl: string;
+-  private apiKey: string;
++  private readonly apiKey: string;
++  private readonly rateLimiter: RateLimiter;
+
+   constructor(options: ClientOptions) {
+     this.baseUrl = options.baseUrl;
+     this.apiKey = options.apiKey;
++    this.rateLimiter = new RateLimiter({
++      maxRequests: 60,
++      windowMs: 60_000,
++    });
+   }
+
+   async sendMessage(content: string): Promise<ApiResult<Message>> {
+-    const response = await fetch(`${this.baseUrl}/v1/messages`, {
+-      method: "POST",
++    await this.rateLimiter.acquire();
++
++    const response = await retryWithBackoff(() =>
++      fetch(`${this.baseUrl}/v1/messages`, {
++        method: "POST",
+-      headers: {
+-        "Content-Type": "application/json",
+-        Authorization: `Bearer ${this.apiKey}`,
+-      },
+-      body: JSON.stringify({ content }),
+-    });
++        headers: {
++          "Content-Type": "application/json",
++          Authorization: `Bearer ${this.apiKey}`,
++        },
++        body: JSON.stringify({ content }),
++      })
++    );
+
+     if (!response.ok) {
+       const error = await response.json();
+@@ -35,4 +43,12 @@ export class ApiClient {
+     const data = await response.json();
+     return { ok: true, data };
+   }
++
++  async streamMessage(content: string): AsyncGenerator<string> {
++    await this.rateLimiter.acquire();
++    const response = await fetch(`${this.baseUrl}/v1/messages`, {
++      method: "POST",
++      headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.apiKey}` },
++      body: JSON.stringify({ content, stream: true }),
++    });
++    // ... SSE parsing logic
++  }
+ }

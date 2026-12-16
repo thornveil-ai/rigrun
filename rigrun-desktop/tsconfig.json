@@ -1,0 +1,115 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      // FINISH.md P3-23. `@/` spans TWO source roots and nothing in a source
+      // file shows which one an import landed in. Order is load-bearing:
+      // './src/*' is tried FIRST and wins, so adding a file under src/
+      // silently shadows the apps/desktop/src/ module of the same name — and
+      // src/ is the 18-file tree while apps/desktop/src/ is the 240-file one.
+      // src/ cannot simply be deleted: Next requires the App Router at
+      // src/app/.
+      //
+      // apps/desktop/src/lib/__tests__/source-roots.test.ts enforces what is
+      // left: zero imports from apps/desktop/src/ back into src/, and an
+      // enumerated list of the src/ -> apps/desktop/src/ crossings that can
+      // only shrink. It also asserts this array's ORDER, so reordering these
+      // two entries fails there rather than silently inverting which tree
+      // shadows which. vitest.config.ts's resolveAtAlias plugin mirrors this
+      // order by hand — change one, change both.
+      "@/*": [
+        "./src/*",
+        "./apps/desktop/src/*"
+      ],
+      "@rigrun/shared": [
+        "./packages/shared/src/index.ts"
+      ],
+      "@rigrun/shared/*": [
+        "./packages/shared/src/*"
+      ],
+      "@rigrun/auth": [
+        "./packages/auth/src/index.ts"
+      ],
+      "@rigrun/auth/*": [
+        "./packages/auth/src/*"
+      ],
+      "@rigrun/chat-engine": [
+        "./packages/chat-engine/src/index.ts"
+      ],
+      "@rigrun/chat-engine/*": [
+        "./packages/chat-engine/src/*"
+      ],
+      "@rigrun/network": [
+        "./packages/network/src/index.ts"
+      ],
+      "@rigrun/network/*": [
+        "./packages/network/src/*"
+      ],
+      "@rigrun/syntax-highlighter": [
+        "./packages/syntax-highlighter/src/index.ts"
+      ],
+      "@rigrun/syntax-highlighter/*": [
+        "./packages/syntax-highlighter/src/*"
+      ],
+      "@rigrun/markdown-renderer": [
+        "./packages/markdown-renderer/src/index.ts"
+      ],
+      "@rigrun/markdown-renderer/*": [
+        "./packages/markdown-renderer/src/*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next-reachability/types/**/*.ts",
+    ".next-reachability/dev/types/**/*.ts",
+    ".next-reachability-surfaces/types/**/*.ts",
+    ".next-reachability-surfaces/dev/types/**/*.ts",
+    ".next-e2e/types/**/*.ts",
+    ".next-e2e/dev/types/**/*.ts",
+    ".next-backend-isolation/types/**/*.ts",
+    ".next-backend-isolation/dev/types/**/*.ts",
+    ".next-alt/types/**/*.ts",
+    ".next-alt/dev/types/**/*.ts",
+    ".next-61b/types/**/*.ts",
+    ".next-61b/dev/types/**/*.ts"
+  ],
+  // FINISH.md P4-11. `apps/desktop/e2e` is NOT excluded, and must not be.
+  // That directory is the QA harness — helpers/crawl.ts, helpers/seed.ts,
+  // helpers/surfaces.ts and twenty-two specs — i.e. the code that decides
+  // whether the product is broken. Excluding it made the least type-safe code
+  // in the repo the code with the most authority over a release. (The dist dir
+  // `.next-p43dbg` also used to be listed in "include" above, left behind by a
+  // debugging session; it has never existed on a clean checkout.)
+  "exclude": [
+    "node_modules",
+    "electron",
+    "dist-electron",
+    "out"
+  ]
+}

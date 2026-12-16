@@ -1,0 +1,22 @@
+{
+  "name": "@rigrun/shared",
+  "version": "0.3.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sanitize": "./src/sanitize.ts",
+    "./save-blob": "./src/save-blob.ts",
+    "./save-outcome": "./src/save-outcome.ts",
+    "./lang-extensions": "./src/lang-extensions.ts"
+  },
+  "dependencies": {
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  // Build used ONLY by electron/main/__tests__/startup-order.test.ts, which
+  // needs the compiled main process to hand to a real Electron binary.
+  //
+  // It excludes __tests__ deliberately. The test suite must be able to compile
+  // the shipping code even when a test file does not compile — otherwise the
+  // reverted-code evidence run cannot be produced, because the very test that
+  // proves the regression is the thing that breaks the build.
+  //
+  // Since P3-155 closed, ./tsconfig.json carries the same exclusion, so this
+  // file no longer DIFFERS from its base — it is kept because the two
+  // exclusions exist for different reasons and are allowed to diverge again:
+  // the base one is about what SHIPS, this one is about the harness being able
+  // to build the product while a test file is broken on purpose. Deleting the
+  // base exclusion must not silently repair itself here.
+  "extends": "./tsconfig.json",
+  "exclude": ["node_modules", "**/__tests__/**"]
+}

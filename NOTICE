@@ -1,0 +1,61 @@
+RigRun - Local-First AI Chat Application
+Copyright (c) 2024-2026 Jesse Morgan
+
+Thornveil LLC distributes RigRun under licence from the copyright holder.
+
+================================================================================
+LICENSING
+
+RigRun is free software, licensed under the GNU Affero General Public License,
+version 3 or later (SPDX-License-Identifier: AGPL-3.0-or-later).
+
+You may use, study, modify and redistribute it under those terms, including
+commercially. If you run a modified version and let users interact with it over
+a network, AGPL section 13 requires you to offer those users the Corresponding
+Source.
+
+The complete licence text is in LICENSE at the repository root.
+
+Contact: licensing@thornveil.ai
+
+================================================================================
+THIRD-PARTY NOTICES
+
+RigRun bundles roughly 1,199 npm packages and 56 Go modules. The list below
+names the most significant; it is NOT the complete attribution required by
+those licences. The complete list ships with the application as
+THIRD_PARTY_NOTICES.txt, generated at build time alongside every component's
+licence text.
+
+  - Go standard library (BSD-3-Clause)
+  - Charm libraries (MIT)
+  - tiktoken-go (MIT)
+  - modernc.org/sqlite (BSD-3-Clause)
+  - golang-jwt (MIT)
+  - Electron (MIT)
+  - Next.js (MIT)
+  - React (MIT)
+  - Tailwind CSS (MIT)
+
+Across all 1,199 npm and 56 Go dependencies there is no licence incompatible
+with AGPL-3.0-or-later. The non-permissive tail is LGPL-3.0 (sharp's Windows
+binary) and MPL-2.0, both of which AGPL-3.0 accommodates.
+
+Two attributions are recorded here because they cannot be generated from
+package metadata:
+
+  github.com/mattn/go-localereader (v0.0.1)
+      The distributed module ships no LICENSE, LICENCE or COPYING file.
+      Upstream is understood to be MIT-licensed, but no grant accompanies the
+      artifact consumed. Reached indirectly via charmbracelet/bubbletea.
+
+  khroma (2.1.0)
+      The package manifest declares no "license" field. The distributed
+      package includes a `license` file containing the full MIT License text,
+      Copyright (c) Fabio Spampinato and Andrew Maney.
+
+Electron, which RigRun bundles, includes a build of FFmpeg licensed under the
+GNU Lesser General Public License. FFmpeg ships as a separate dynamic library
+(ffmpeg.dll on Windows, libffmpeg.so on Linux, Libraries/libffmpeg.dylib on
+macOS) which a recipient may replace, satisfying the relinking requirement of
+LGPL sections 4 and 6.

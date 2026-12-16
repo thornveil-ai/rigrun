@@ -1,0 +1,84 @@
+{
+  "_comment": [
+    "FINISH.md P3-68. A verbatim GET /v1/conversations/{id}/artifacts response body.",
+    "",
+    "This file exists because two client files disagreed about the shape of this",
+    "endpoint and the wrong one won. apps/desktop/src/stores/artifactStore.ts",
+    "declared camelCase and stored the wire object with NO field mapping, while",
+    "src/app/artifacts/page.tsx declared the same endpoint family in snake_case.",
+    "The Go handler emits chat.Artifact directly, so page.tsx was right; every",
+    "artifact loaded from disk landed with conversationId / currentVersion /",
+    "createdAt / updatedAt all undefined, and the panel rendered 'vundefined'.",
+    "",
+    "Neither test suite could see it: artifactStore.test.ts built camelCase",
+    "fixtures and feature-artifacts.spec.ts mocked the endpoint in camelCase, so",
+    "the input under test was an object the product never receives. That is the",
+    "P0-88 shape -- a test that cannot fail because its input can never reach",
+    "the mechanism.",
+    "",
+    "So the fixture is shared and it is checked at BOTH ends:",
+    "  - go-server/internal/server/artifact_wire_shape_test.go drives the real",
+    "    route and asserts the handler's JSON has exactly these keys, so this",
+    "    file cannot go stale without a Go test failing;",
+    "  - apps/desktop/src/stores/__tests__/artifactStore.test.ts loads it and",
+    "    feeds it to the real loadArtifacts(), so the client is exercised",
+    "    against the server's shape rather than against its own.",
+    "",
+    "Keys, not values, are the contract. The Go test normalises ids and",
+    "timestamps; only the field names and nesting are asserted."
+  ],
+  "artifacts": [
+    {
+      "id": "art_7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "conversation_id": "conv_2f1a8c33",
+      "type": "code",
+      "title": "server.go",
+      "path": "cmd/server/main.go",
+      "current_version": 2,
+      "versions": [
+        {
+          "id": "artv_1d2b3c44",
+          "version": 1,
+          "content": "package main\n\nfunc main() {}\n",
+          "language": "go",
+          "title": "server.go",
+          "created_at": "2026-08-20T14:03:11.482Z",
+          "message_id": "msg_a1"
+        },
+        {
+          "id": "artv_5e6f7a88",
+          "version": 2,
+          "content": "package main\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"hi\") }\n",
+          "language": "go",
+          "title": "server.go",
+          "created_at": "2026-08-20T14:07:52.119Z",
+          "message_id": "msg_a2"
+        }
+      ],
+      "classification": "unclassified",
+      "created_at": "2026-08-20T14:03:11.482Z",
+      "updated_at": "2026-08-20T14:07:52.119Z"
+    },
+    {
+      "id": "art_9a1b2c3d-0000-4000-8000-000000000001",
+      "conversation_id": "conv_2f1a8c33",
+      "type": "document",
+      "title": "Design notes",
+      "current_version": 1,
+      "versions": [
+        {
+          "id": "artv_9f8e7d66",
+          "version": 1,
+          "content": "# Design notes\n",
+          "title": "Design notes",
+          "created_at": "2026-08-20T14:11:00.000Z",
+          "message_id": "msg_b1"
+        }
+      ],
+      "classification": "unclassified",
+      "created_at": "2026-08-20T14:11:00.000Z",
+      "updated_at": "2026-08-20T14:11:00.000Z"
+    }
+  ],
+  "total": 2
+}

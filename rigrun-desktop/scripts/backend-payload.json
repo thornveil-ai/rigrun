@@ -1,0 +1,37 @@
+{
+  "$comment": [
+    "FINISH.md P3-241(a). Runtime payload the Go server reads from beside its OWN",
+    "executable, and which therefore has to be copied into resources/backend/.",
+    "",
+    "This file is the single source of truth for TWO gates that ask different",
+    "questions, so that they cannot drift apart:",
+    "",
+    "  .github/scripts/check-packaging.mjs  RULE 4 — the CONFIG question.",
+    "      Scans go-server/ for every filepath.Join(filepath.Dir(exe), ...) site and",
+    "      requires each resolved path to appear in `files` below (or in that",
+    "      script's KNOWN_UNSHIPPED, with a reason). A new exe-relative read in the",
+    "      Go source fails the gate until someone decides whether it ships.",
+    "",
+    "  rigrun-desktop/scripts/after-pack.js — the ARTEFACT question.",
+    "      Re-opens the directory electron-builder just wrote and requires every",
+    "      entry below to be physically there and byte-identical to its source.",
+    "",
+    "release.yml:503 already records why those are different failures: a wrong",
+    "extraResources filter passes a config check and still ships nothing.",
+    "",
+    "packedPath is relative to the packaged resources/ directory.",
+    "sourcePath is relative to rigrun-desktop/."
+  ],
+  "files": [
+    {
+      "packedPath": "backend/tests/model-quality/test-prompts.json",
+      "sourcePath": "tests/model-quality/test-prompts.json",
+      "why": "go-server/cmd/serve/main.go resolves the model-quality evaluator's prompt corpus at filepath.Join(filepath.Dir(exePath), \"tests\", \"model-quality\", \"test-prompts.json\"). Without it NewEvaluator fails, the server logs one warning, and the Elite evaluator is nil for the life of the process."
+    },
+    {
+      "packedPath": "backend/sandbox/Dockerfile",
+      "sourcePath": "../go-server/sandbox/Dockerfile",
+      "why": "FINISH.md P0-1631. go-server/internal/sandbox/image.go resolves the sandbox container recipe at filepath.Join(filepath.Dir(exePath), \"sandbox\", \"Dockerfile\") and builds rigrun-sandbox:latest from it on first use. Without it there is NO mechanism anywhere in this product that puts that image on a user's machine: the name is compiled into types.go:47 and :183, no workflow or packaging hook built it, the installer did not carry it, and no registry serves it, so every install got `pull access denied for rigrun-sandbox` on the first line of code it tried to run. The image itself is not shipped because it is 1.35 GB against a ~200 MB installer; the 1.9 KB recipe is, and the server builds from it in 91 s (measured) in the background."
+    }
+  ]
+}

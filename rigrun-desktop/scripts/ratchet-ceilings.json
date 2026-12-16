@@ -1,0 +1,42 @@
+{
+ "_row": "FINISH.md P0-2840 -- a counted class either has a ceiling or it is a newsletter.",
+ "_rule": "These numbers MAY FALL AND MAY NOT RISE. Lowering one is a one-line edit and scripts/ratchet-gate.mjs prints the number to write. RAISING one is a decision: put the reason in _raises below, with the wave and the row, so the next reader can tell a deliberate exception from a quiet surrender.",
+ "_measured": "wave 69F, 2026-09-22, on a tree with five peer lanes live. Re-measure on a quiet tree before treating any of these as a baseline rather than a ceiling.",
+ "ceilings": {
+  "apiFetchUnchecked": 127,
+  "problemDetailRawError": 36,
+  "httpErrorPastBothEnvelopes": 12,
+  "inlineHoverStyleAssignment": 324,
+  "storeDoubleMocks": 136
+ },
+ "_notes": {
+  "apiFetchUnchecked": "P0-294. 125 at wave 56, 132 at wave 68, 133 now. The cure the row names is a guard GENERATED from the same OpenAPI spec the client types come from, not 133 hand edits -- this ceiling only stops the number growing while that is built.",
+  "problemDetailRawError": "P0-2052. The row counted 51 across 8 packages; 36 today, so the class has been shrinking by hand. The real cure is P0-2050's: give ProblemDetails.Detail a NAMED string type, so an untyped literal still assigns and a `string`-typed expression does not -- the compiler then enumerates the class the way it did for writeError. Not taken in wave 69F because `Detail:` appears 400 times across 65 files and several were under live peer edit; a 400-site edit is a wave of its own, not a clause in one.",
+  "httpErrorPastBothEnvelopes": "P0-2052, second half. Twelve sites in internal/server write plain text past BOTH envelopes, so there is no problem document for the client to parse and api.ts falls back to a generic sentence.",
+  "storeDoubleMocks": "P0-225, and the row's own correction about ORDER: land the ceiling BEFORE the conversions, or the tree adds doubles faster than a wave removes them. Measured 136 over 336 test files when the rule landed mid-wave-70 and 138 over 341 two hours later, because peer lanes were writing tests the whole time -- the ceiling is the CLOSE reading, 138, and the first quiet-tree re-measure should LOWER it. That drift in one afternoon is itself the argument for the rule (conversationStore 23, SendMessageContext 22, researchStore 16, contentPanelStore 16, artifactStore 13, projectStore 13, skillsStore 12, imagegenStore 11, codegenStore 10). Every one of those numbers has RISEN in every wave since seedStore landed at wave 47 -- 14 -> 20 -> 21 -> 23 for conversationStore alone -- while seedStore itself sits at 59 call sites. toolsStore and @/lib/store-registry are deliberately NOT in this rule: mock-policy-gate already rules on both. The cure is still the row's: seed the real store, restore with its own reset(); conversationStore is the one real rewrite because its doubles carry hand-written setState updaters.",
+  "inlineHoverStyleAssignment": "P0-2741. 510 at HEAD before the codemod, 318 across 59 files after it. The remainder is named by idiom in the row: conditional handlers, non-token colours, borderColor, transform/opacity/boxShadow. Each needs a person; none needs a new helper."
+ },
+ "_raises": [
+  {
+   "key": "problemDetailRawError",
+   "wave": 69,
+   "from": 35,
+   "to": 36,
+   "rows": [
+    "P0-2083",
+    "P0-2052"
+   ],
+   "why": "At the wave-69 close, FINISH.md P0-2083 / P0-2052. Lane 69C replaced ONE broad `Detail: err.Error()` in CreateSandbox with an enumerated switch: named arms get written prose, and the `default` arm deliberately says nothing because an unenumerated error is the one most likely to be a stranger's. Two arms still pass err.Error() -- classification/not-permitted and limit-reached -- and those are RigRun's OWN domain messages, not the container engine's stderr, which is the defect P0-2083 is about. They carry the one fact the user needs (which classification, which limit); rewriting them as prose would delete information rather than protect any. So this is +1 by the TEXT rule and a strict improvement by the defect. The rule over-matches here, exactly as this gate's own NOT CHECKED note predicts: it counts the spellings somebody thought of. NARROWING the rule to transport errors is the real fix, and when someone does it this number should FALL -- a fall is exit 0 with a notice, so nothing has to be edited to accept it."
+  }
+ ],
+ "_units": "EVERY NUMBER HERE IS THIS GATE'S OWN READING, and that is not a formality. The first draft of this file copied the ledger's figures and three of four disagreed with the gate on a clean tree -- not because the classes had moved but because the two readers differ. P0-294's 132 is a LINE count over apps/desktop/src + src; this gate counts MATCHES and excludes packages/shared/src/generated, so it reads 127. P0-2741's 318 is a LINE count over two directories; this gate counts matches over three and reads 324, of which 6 are in rigrun-desktop/packages/markdown-renderer -- a tree the row's grep never scanned. WAVES.md wave 60: normalise both sides of a comparison or you are measuring the difference between your two readers. Compare a ledger figure to these only through this gate.",
+ "_lowered": [
+  {
+   "key": "storeDoubleMocks",
+   "wave": 70,
+   "from": 138,
+   "to": 136,
+   "why": "Quiet-tree re-measure at the wave-70 close, which is exactly what the rule asked for: its own note recorded 136 over 336 test files when it landed and 138 over 341 two hours later, because peer lanes were writing tests throughout, and said the first quiet re-measure should LOWER it. Lane 70F converted its two doubles to the real seeded store rather than leaving them, so the fall is a real conversion and not a measurement artefact. A ceiling set on a busy tree is a CLOSE reading, not a baseline."
+  }
+ ]
+}

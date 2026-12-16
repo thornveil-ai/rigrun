@@ -1,0 +1,97 @@
+{
+  "testVectors": [
+    {
+      "id": "simple_ascii",
+      "description": "Simple ASCII text",
+      "plaintext": "Hello, RigRun!",
+      "password": "test-password-123",
+      "note": "Each platform encrypts this and the other platform decrypts"
+    },
+    {
+      "id": "empty_string",
+      "description": "Empty string",
+      "plaintext": "",
+      "password": "secure-passphrase"
+    },
+    {
+      "id": "unicode_text",
+      "description": "Unicode text with CJK, Arabic, and emoji",
+      "plaintext": "\u65e5\u672c\u8a9e\u30c6\u30b9\u30c8 \ud83d\udd10 \u0645\u0631\u062d\u0628\u0627",
+      "password": "unicode-key-\ud83d\udd11"
+    },
+    {
+      "id": "large_payload",
+      "description": "Large payload (1KB)",
+      "plaintext": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris. Integer in mauris eu nibh euismod gravida. Duis ac tellus et risus vulputate vehicula. Donec lobortis risus a elit. Etiam tempor. Ut ullamcorper, ligula ut dictum pharetra, nisi nunc fringilla magna, in commodo elit erat nec turpis. Ut pharetra augue nec augue. Nam elit magna, hendrerit sit amet, tincidunt ac, viverra sed, nulla. Donec porta diam eu massa. Quisque diam lorem interdum.",
+      "password": "large-payload-key"
+    },
+    {
+      "id": "special_chars_password",
+      "description": "Special characters in password",
+      "plaintext": "test data",
+      "password": "p@$$w0rd!#%^&*()"
+    },
+    {
+      "id": "json_payload",
+      "description": "JSON string as plaintext",
+      "plaintext": "{\"well_id\":\"eagle-ford-12\",\"readings\":[{\"depth\":10000,\"pressure\":4650}],\"timestamp\":\"2025-06-15T12:00:00Z\"}",
+      "password": "json-encryption-key"
+    },
+    {
+      "id": "multiline_text",
+      "description": "Multiline text with various line endings",
+      "plaintext": "Line one\nLine two\r\nLine three\rLine four\n\nLine six after blank",
+      "password": "multiline-key-456"
+    },
+    {
+      "id": "single_char",
+      "description": "Single character plaintext",
+      "plaintext": "x",
+      "password": "single-char-password"
+    },
+    {
+      "id": "long_password",
+      "description": "Very long password (128 chars)",
+      "plaintext": "Encrypted with a very long password",
+      "password": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ012345"
+    },
+    {
+      "id": "null_bytes",
+      "description": "Text with embedded null-like content",
+      "plaintext": "before\\u0000after",
+      "password": "null-byte-test"
+    }
+  ],
+  "knownCiphertext": {
+    "description": "Pre-computed ciphertext for deterministic testing (IV and salt are fixed for this test vector only)",
+    "plaintext": "Hello, RigRun!",
+    "password": "test-password-123",
+    "iv": "MDEyMzQ1Njc4OTAx",
+    "salt": "c2FsdHNhbHRzYWx0c2FsdHNhbHRzYWx0c2FsdHNhbHQ=",
+    "iterations": 600000,
+    "algorithm": "AES-256-GCM",
+    "keyDerivation": "PBKDF2-SHA256",
+    "ivBytes": 12,
+    "saltBytes": 32,
+    "tagBytes": 16,
+    "note": "WARNING: Fixed IV/salt for testing only. Production MUST use random values. The ciphertext below should be computed by the reference implementation and filled in during initial setup.",
+    "expectedCiphertextBase64": null,
+    "verificationSteps": [
+      "1. Derive key using PBKDF2-SHA256 with the given password, salt (base64-decoded), and 600000 iterations",
+      "2. Encrypt plaintext using AES-256-GCM with the derived key and IV (base64-decoded)",
+      "3. Output format: base64(salt + iv + ciphertext + tag)",
+      "4. Each platform must produce the same output given the same fixed IV and salt",
+      "5. Each platform must successfully decrypt the other platforms' output"
+    ]
+  },
+  "config": {
+    "algorithm": "AES-256-GCM",
+    "keyDerivation": "PBKDF2-SHA256",
+    "iterations": 600000,
+    "keyBits": 256,
+    "ivBytes": 12,
+    "saltBytes": 32,
+    "tagBytes": 16,
+    "outputFormat": "base64(salt || iv || ciphertext || tag)"
+  }
+}

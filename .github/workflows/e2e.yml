@@ -1,0 +1,267 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# =============================================================================
+# FINISH.md P0-59 — the Playwright suites had NO automated lane. Any of them.
+#
+# Measured 2026-08-25: nothing in .github/workflows/ mentioned playwright, e2e,
+# reachability or qa, in any file. Meanwhile README.md carried a badge for the
+# end-to-end suite, rigrun-desktop/playwright.config.ts owned it, and
+# playwright.reachability.config.ts owned the crawl that MEASURES which product
+# surfaces actually render — the instrument the project quotes when it says a
+# feature works.
+#
+# That is FINISH.md P4-13 with the polarity reversed. There, four spec files had
+# no runner; here, three runners had no lane. Both look exactly like coverage
+# from the outside, which is the whole problem: a suite nothing executes cannot
+# fail, and a suite that cannot fail is indistinguishable in a status summary
+# from one that passes.
+#
+# check-fresh-clone.mjs RULE 4 now fails the build if a tracked
+# `playwright*.config.ts` is named by no workflow, so this file cannot quietly
+# be deleted or drift out of use.
+#
+# WHY A SEPARATE FILE FROM ci.yml
+# ------------------------------
+# The same argument fresh-clone-nightly.yml makes: two of the three jobs below
+# are scheduled, and a `schedule:` trigger on ci.yml would fire all nine of its
+# jobs nightly for the sake of two. One file, one trigger set, one concern.
+#
+# WHY THE SPLIT BETWEEN PER-PUSH AND NIGHTLY
+# ------------------------------------------
+#   e2e            single-digit minutes on its own dev server (port 3460, its
+#                  own NEXT_DIST_DIR). Cheap enough to block a merge, and it is
+#                  the suite the README advertises, so it runs per push.
+#   reachability   playwright.reachability.config.ts budgets 42 MINUTES per
+#                  spec, needs two dev servers and a fake media device. It is a
+#                  measurement instrument, not a merge gate; nightly is the
+#                  right cadence and putting it on the PR path would be the
+#                  fastest way to get it switched off.
+#   qa             needs a full static export first (npm run qa:build). Same
+#                  reasoning, same cadence.
+#
+# Both scheduled jobs also carry workflow_dispatch, so a change to the crawl can
+# be exercised on demand rather than waited for.
+# =============================================================================
+
+name: End-to-end, reachability and QA
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # An hour after the fresh-clone nightly, so a night's failures arrive in a
+    # readable order rather than interleaved.
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ===========================================================================
+  # The feature suite the README badge is about.
+  # ===========================================================================
+  e2e:
+    name: Playwright e2e
+    # Not scheduled: it already runs on every push, and a nightly repeat of a
+    # per-push job buys nothing. `github.event_name` rather than a job-level
+    # `if:` on the schedule trigger alone, so workflow_dispatch still reaches it.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rigrun-desktop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: rigrun-desktop/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      # Chromium only. The config declares one project and downloading three
+      # browser families for it is several minutes of nothing.
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      # playwright.config.ts starts its own `next dev` on port 3460 out of
+      # .next-e2e (tools/qa/ports.json), so it never competes with the app's
+      # own server on 3456.
+      - name: End-to-end suite
+        run: npm run e2e
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-e2e
+          path: rigrun-desktop/playwright-report
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # ===========================================================================
+  # FINISH.md P0-61 — a dev server pointed at another backend must not reach the
+  # default one.
+  #
+  # This job exists because check-fresh-clone.mjs RULE 4 asked for it, minutes
+  # after playwright.backend-isolation.config.ts was first `git add`ed: a
+  # tracked Playwright config that no workflow names is a suite that has never
+  # run in CI. The config brings its own stub backend and its own dev server on
+  # its own ports (tools/qa/ports.json), and the spec intercepts every request
+  # to the default backend rather than letting one out, so this is safe on a
+  # runner and on a workstation alike.
+  #
+  # Invoked through npx rather than an npm script because package.json does not
+  # expose one yet. If a `qa:backend-isolation` script appears, swap the command
+  # for it — RULE 4 is satisfied either way, since it matches on the config.
+  backend-isolation:
+    name: Backend isolation (P0-61)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: rigrun-desktop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: rigrun-desktop/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: A dev server pointed elsewhere never reaches the default backend
+        run: npx playwright test --config=playwright.backend-isolation.config.ts
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-backend-isolation
+          path: rigrun-desktop/playwright-report
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # ===========================================================================
+  # The crawl. This is the instrument, not a gate on a feature.
+  #
+  # It walks the app in a series of seeded states and records which declared
+  # data-testids ever reach the screen, plus a set of DRIVEN surfaces that are
+  # only reachable behind an action. A testid that renders in no state and is
+  # not in NOT_RENDERED_BY_CRAWL fails the run — which is how `imagegen-generate`
+  # was found (P0-59): the Generate button of a headline feature, reachable in
+  # the product from the composer toggle menu, and reached by no crawl state.
+  # ===========================================================================
+  reachability:
+    name: Reachability crawl (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    # Two 42-minute spec budgets plus two cold `next dev` compiles. 120 rather
+    # than a snug 95, because a cold compile on a runner is slower than on the
+    # workstation those budgets were measured on, and a job that dies at its own
+    # ceiling reports a product failure it caused.
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: rigrun-desktop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: rigrun-desktop/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Reachability crawl
+        run: npm run qa:reachability
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-reachability
+          path: |
+            rigrun-desktop/playwright-report
+            rigrun-desktop/test-output
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ===========================================================================
+  # The dead-control pass, over a real static export.
+  # ===========================================================================
+  qa:
+    name: QA dead controls (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: rigrun-desktop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: rigrun-desktop/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      # `qa:dead-controls` runs `npm run qa:build` first, which produces the
+      # static export tools/qa/serve-static.mjs serves on 3457.
+      - name: Dead-control pass
+        run: npm run qa:dead-controls
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-qa
+          path: |
+            rigrun-desktop/playwright-report
+            rigrun-desktop/test-output
+          retention-days: 14
+          if-no-files-found: ignore

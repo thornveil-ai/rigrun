@@ -1,0 +1,415 @@
+# ============================================================================
+# .gitignore for RigRun — Multi-Platform AI Chat Application
+# ============================================================================
+# Desktop: Electron + Next.js + React (rigrun-desktop/)
+# Backend: Go (go-server/)
+# The Flutter mobile app was split into its own repository (FINISH.md P5-9);
+# its ignore rules moved with it.
+# ============================================================================
+
+# ============================================================================
+# LEGACY / ARCHIVED CODE (no longer active)
+# ============================================================================
+
+# Legacy Rust codebase (root-level only)
+/src/
+/local-rag-rust-server/
+/target/
+/Cargo.lock
+/Cargo.toml
+# ANCHORED. These two were the only UNanchored rules in a block whose own
+# heading says "root-level only", and every neighbour (/src/, /target/,
+# /Cargo.toml) is anchored. Unanchored, `*.rs` matched repo-wide and silently
+# excluded shared-test-fixtures/code/sample.rs -- the Rust entry in the
+# syntax-highlighting fixture set, so the set shipped one language short and
+# nothing said so. No tracked file anywhere in this repository is a .rs, and
+# the legacy Rust trees are excluded by their own anchored rules above, so
+# anchoring these can un-ignore nothing that was meant to stay ignored.
+#
+# Same failure as the shared-test-fixtures/ rule below: an ignore rule that
+# matched more than its comment claimed, and no way to notice from reading it.
+/*.rs
+/*.rs.bk
+
+# Legacy scripts and configs (root-level only)
+/ask
+/ask.bat
+/*.ps1
+/*.bat
+/Dockerfile
+/.dockerignore
+/docker-compose.yml
+/Makefile
+
+# Legacy docs and examples (root-level only)
+# Use /docs/* (not /docs/) so git still traverses the dir and the
+# negation patterns below can re-include specific files.
+/docs/*
+!/docs/images/
+!/docs/compliance/
+!/docs/compliance/*.md
+!/docs/SECURITY-*.md
+# Evaluator-facing docs (kept in the repo deliberately — see PR #46).
+!/docs/DEPLOYMENT-PROFILES.md
+!/docs/RELEASE-NOTES-*.md
+# Architecture package inventory, developer recipes, fork guide, offline verification, full README reference, open work, and model evaluation (L1–L8).
+!/docs/PACKAGES.md
+!/docs/recipes/
+!/docs/recipes/*.md
+!/docs/FORKING.md
+!/docs/VERIFY-OFFLINE.md
+!/docs/README-REFERENCE.md
+!/docs/OPEN-WORK.md
+!/docs/MODEL-EVALUATION.md
+/examples/
+/benchmarks/
+/tests/
+/installer/
+/scripts/
+
+# Legacy release artifacts.
+#
+# ANCHORED TO THE REPOSITORY ROOT, 2026-09-15 (FINISH.md P0-662). These were
+# written as bare filenames, which in gitignore match AT EVERY DEPTH -- so the
+# entry meant for a root-level leftover was silently swallowing
+# `go-server/docs/ARCHITECTURE.md`, a real document that exists on disk and can
+# never be published. A previous wave edited that file not knowing its
+# corrections could not reach a reader, which is the worst shape this class
+# takes: an unpublishable document is worse than a wrong one, because nobody on
+# this side of the clone can tell.
+#
+# `CHANGELOG.md` was the live hazard rather than the historical one: nothing
+# matches it today, and a contributor adding the conventional root CHANGELOG
+# would have watched `git add` refuse it for no stated reason.
+#
+# Add the leading slash to any new entry here. If you genuinely mean "at any
+# depth", say so in a comment beside it.
+#
+# AND THE ONE THE ANCHORING EXPOSED, kept out DELIBERATELY rather than by
+# accident. `go-server/docs/ARCHITECTURE.md` was last updated 2026-01-31, calls
+# itself 0.3.0-wired, and describes a Bubble Tea TERMINAL UI as the product.
+# Worse for a repository about to go public, it asserts "NIST 800-53 IL5
+# security controls", "FIPS 140-2 compliance" and "FIPS 140-2 validated
+# cryptography" -- the exact unearned-accreditation class
+# `rigrun-desktop/scripts/claims-gate.mjs` exists to stop, sitting in a
+# directory that gate does not scan. Un-ignoring it as-is would publish those
+# claims, so it stays out until someone corrects it and deletes this block.
+# It is not referenced by any published document (checked by
+# scripts/public-claims-gate.mjs, rule D).
+/go-server/docs/ARCHITECTURE.md
+/CHANGELOG.md
+/CLI_REFERENCE.md
+/RELEASE_NOTES_*.md
+/SESSION_ROTATION_GUIDE.md
+/TEST_SUITE_ARCHITECTURE.md
+/test_query.json
+
+# ============================================================================
+# IDE AND EDITOR FILES
+# ============================================================================
+
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*.swn
+*~
+.helix/
+.zed/
+.history/
+*.vsix
+tags
+
+# ============================================================================
+# OPERATING SYSTEM FILES
+# ============================================================================
+
+# macOS
+.DS_Store
+._*
+
+# Windows
+Thumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+NUL
+nul
+
+# Linux
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ============================================================================
+# ENVIRONMENT AND SECRETS
+# ============================================================================
+
+.env
+.env.*
+!.env.example
+*.env
+
+config.local.*
+settings.local.*
+rigrun.local.toml
+
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+.secrets/
+private/
+
+# ============================================================================
+# BUILD AND DISTRIBUTION
+# ============================================================================
+
+node_modules/
+/dist/
+/build/
+/out/
+/release/
+
+*.exe
+*.dll
+*.so
+*.dylib
+
+# ============================================================================
+# LOGS AND TEMPORARY FILES
+# ============================================================================
+
+*.log
+logs/
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+*.old
+
+.cache/
+cache/
+!go-server/internal/cache/
+*.cache
+
+# ============================================================================
+# ARCHIVES
+# ============================================================================
+
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# ============================================================================
+# COVERAGE AND TEST OUTPUT
+# ============================================================================
+
+coverage/
+*.profraw
+*.profdata
+*.lcov
+/test-results/
+/test-output/
+cobertura.xml
+lcov.info
+
+# ============================================================================
+# PROJECT-SPECIFIC (rigrun)
+# ============================================================================
+
+# Archive folder for stale/unused files
+archive/
+
+# Internal planning and test docs (not for public repo)
+PENTAGON_TEST_REPORT.md
+AUTHENTICATION_IMPLEMENTATION.md
+BATTLE_PLAN.md
+BUSINESS_EVALUATION_REPORT.md
+PHASE_*.md
+PHASE_COMPLETION_REPORT.md
+REDDIT_POST.md
+REMEDIATION_PLAN.md
+IMPLEMENTATION_SUMMARY.md
+CONTEXT_COST_DISPLAY_*.md
+SECURITY_TEST_REPORT.md
+CLEANUP_SUMMARY.md
+NAVIGATION_GUIDE.md
+PROJECT_STATUS.md
+SECURITY_AUDIT_REPORT.md
+
+# Competitive intelligence and internal docs
+*COMPETITIVE_INTEL*.md
+*COMPETITIVE_DESTRUCTION*.md
+*INTEL_DESIGN*.md
+*VERIFICATION_ISSUES*.md
+*MOBILE_PRODUCTION_PLAN*.md
+*REMEDIATION_INSTRUCTIONS*.md
+
+# Marketing and agent prompts
+marketing/
+agent-prompts/
+
+# Design system assets (not for public repo)
+design-system/
+
+# shared-test-fixtures/ WAS IGNORED HERE, AND THAT WAS A BUILD DEFECT (P4-15).
+#
+# The rule read "Shared test fixtures (development only)". They are not
+# development only: five TRACKED test files read them, one of them the Go
+# server's own wire-shape contract test.
+#
+#   go-server/internal/server/artifact_wire_shape_test.go
+#   rigrun-desktop/apps/desktop/src/stores/__tests__/artifactStore.test.ts
+#   rigrun-desktop/apps/desktop/src/features/sidebar/__tests__/export-roundtrip.test.tsx
+#   rigrun-desktop/apps/desktop/e2e/feature-artifacts.spec.ts
+#   (and artifactStore.ts names the fixture in a comment as the contract)
+#
+# Found by `check-fresh-clone --tier=full` on 2026-08-27, verbatim:
+#
+#   artifact_wire_shape_test.go:167: read shared fixture: open
+#   ..\..\..\shared-test-fixturespi\conversation-artifacts.json:
+#   The system cannot find the path specified.
+#
+# It passes on the author's machine and fails in every clone, which is
+# every CI run and every contributor. WHAT IT GUARDS MAKES IT WORSE THAN A
+# NORMAL MISSING FILE: this directory is the ONE artefact a Go test and a
+# TypeScript test read to check they agree about a wire shape -- it is the
+# cross-language half of the contract-drift class GATE-CONTRACT exists for --
+# so ignoring it disabled parity checking in exactly the environment that was
+# supposed to enforce it. 162K across 33 files; the only credential-shaped
+# string in them is `"password": "test-password-123"` in a crypto interop
+# TEST VECTOR, which is the fixture's whole point.
+
+# Private documents (archived planning/strategy docs)
+_private_docs/
+
+# Desktop internal audit dir
+rigrun-desktop/audit/
+
+# Desktop build artifacts
+rigrun-desktop/dist-electron/
+rigrun-desktop/out/
+
+# Storybook is TRACKED. The rule that used to exclude rigrun-desktop/.storybook/
+# and rigrun-desktop/stories/ read "dev tooling, not for public repo" and was
+# written under the proprietary posture; the repository is AGPL now and a
+# component workshop is ordinary open-source tooling.
+#
+# Removing it is also a correctness fix, not a preference (FINISH.md P4-16).
+# The six files scripts/orphan-check.mjs documents as `dev-only` are dev-only
+# BECAUSE stories/ imports them. With stories/ excluded from git they are plain
+# orphans in any fresh clone, the documented exception stops being true, and
+# `npm run orphans` exits 1 -- so ci.yml's desktop-frontend job was structurally
+# red from a clone, and had never once reached that step to prove it.
+#
+# The dependency cost was already public either way: package.json ships six
+# @storybook/* devDependencies, so every cloner already installed a tool the
+# repository then gave them no config and no stories to use. That is the same
+# half-joined shape this repo keeps producing; tracking both halves closes it
+# rather than widening it.
+
+# AI assistant artifacts
+.claude/
+.serena/
+.cursor/
+.aider*
+tmpclaude-*
+
+# Build/analysis output files
+analyze_output*.txt
+build_output.txt
+desktop_install*.txt
+desktop_typecheck.txt
+
+# Test artifacts (root level dev debris)
+sse_test.txt
+test_summary.txt
+
+# Research evaluation outputs (dev-only)
+go-server/research_test_reports/
+go-server/test_quality_report.py
+go-server/test_research_reports.sh
+go-server/run_research_eval.sh
+
+# SearxNG local config (may contain API keys)
+go-server/searxng/
+
+# Sub-directory CI workflows. Dead in a monorepo — GitHub Actions only reads the
+# ROOT .github/workflows/, so nothing here has ever run or ever will. The rule
+# stays so nobody mistakes these for a live lane; note it does NOT apply to
+# go-server/.github/workflows/{release,integration}.yml, which were committed
+# before the rule and so are still tracked (gitignore does not affect tracked
+# files) — they are dead all the same, just visible.
+#
+# Ignoring this tree is also how two complete workflows went unnoticed for
+# months (FINISH.md P4-4 and P5-15):
+#
+#   rigrun-desktop/.github/workflows/ci.yml       -> ported to the desktop-frontend
+#                                                    job in /.github/workflows/ci.yml
+#   rigrun-desktop/.github/workflows/release.yml  -> ported to /.github/workflows/release.yml
+#                                                    (it never built the Go backend; the
+#                                                    root lane does, and gates on it)
+#   go-server/.github/workflows/*                 -> NOT yet ported. release.yml there has
+#                                                    a FIPS/BoringCrypto build, syft SBOM
+#                                                    generation and a race-detector test
+#                                                    gate that the root lane does not.
+#
+# If you add a workflow under a sub-directory it will not run. Put it in /.github/.
+go-server/.github/
+rigrun-desktop/.github/
+
+# Desktop test/build outputs
+rigrun-desktop/playwright-report/
+rigrun-desktop/test-output/
+rigrun-desktop/test-results/
+
+# Internal planning docs
+rigrun-desktop/claude-ai-features.md
+
+# Internal task tracking and AI tool configs
+RIGRUN-TASKS.md
+RIGRUN-TASKS-WAVES-8-17.md
+PROGRESS.md
+.cursorrules
+AGENTS.md
+CLAW-PROMPT.md
+
+# ----------------------------------------------------------------------------
+# Internal working ledger. Not for publication.
+#
+# FINISH.md and WAVES.md are the completion ledger and the agent dispatch queue
+# for the pre-launch push. They name unfixed defects, quote production audit
+# records, and describe security gaps in the present tense. Every other
+# internal root document here is ignored; these two were not, so a single
+# `git add -A` before the public AGPL push would have committed the lot.
+# ----------------------------------------------------------------------------
+/FINISH.md
+/WAVES.md
+
+# ============================================================================
+# END OF .gitignore
+# ============================================================================
+
+# Transient build/test artefacts — enumerated by FINISH.md P0-46's triage (Wave 22B).
+# These are regenerated output, not source. Everything else untracked at that point
+# was first-party source and has been staged.
+rigrun-desktop/qa-reports/
+# Parallel Next.js dist dirs (NEXT_DIST_DIR) used by e2e configs and audit agents.
+# The bare `.next` rule does not cover these, so a `git add -A` would sweep in GBs.
+rigrun-desktop/.next-*/
+go-server/.serverlog.txt
+rigrun-desktop/resources/backend/*.pre-*

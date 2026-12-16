@@ -1,0 +1,952 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# RigRun — Release.
+#
+# Produces, for one `v*` tag: the unsigned Windows desktop installer (NSIS)
+# WITH the Go backend bundled inside it, the standalone rigrun-server binaries
+# (Linux/macOS/Windows), SHA-256 checksums (`SHA256SUMS` and
+# `checksums-sha256.txt`), and the Windows updater feed (`latest.yml`).
+# macOS and Linux desktop installers are Experimental (D21) and are omitted from
+# the active desktop matrix until built and driven on those platforms; their
+# build scripts stay intact in this workflow.
+#
+# ---------------------------------------------------------------------------
+# WHY THIS FILE LOOKS THE WAY IT DOES (FINISH.md P5-15)
+# ---------------------------------------------------------------------------
+# A complete, well-written desktop release workflow already existed at
+# rigrun-desktop/.github/workflows/release.yml. It had never run and could never
+# run: .gitignore excludes `rigrun-desktop/.github/`, and in a monorepo only the
+# root .github/ is live. Worse, it could not simply be moved here, because it ran
+#     npm run build -> npm run build:electron -> electron-builder
+# and NEVER built the Go backend. electron-builder.yml copies
+# `rigrun-desktop/resources/backend/` into the installer, and in a fresh checkout
+# that directory holds only .gitkeep and README.txt — the server is a build
+# product, never committed. That workflow would therefore have published a
+# ~160MB installer with no backend inside it and reported success.
+#
+# rigrun-desktop's own `npm run dist:win` gets this right — it runs
+# `build:backend:win` and `check:backend` before packaging — and it is the only
+# path that has ever produced a working installer (RigRun-0.2.0-win-x64.exe,
+# 2026-07-05). This lane follows dist:*, not the dead workflow.
+#
+# Two failure modes are gated explicitly, because both look like success:
+#
+#   1. NO BACKEND IN THE PACKAGE — `.github/scripts/check-backend-binary.mjs`
+#      runs after the Go build and before packaging, on every platform. It
+#      checks the platform-correct filename, executable magic bytes and a
+#      5 MB floor, so a stub, a README or a wrong-GOOS binary cannot pass.
+#
+#   2. VERSION STAMP MISMATCH — electron-builder stamps artifact names and the
+#      auto-updater feed from rigrun-desktop/package.json, not from the tag.
+#      package.json currently says 0.2.0 while the newest tag is v1.0.4, so a
+#      v1.0.5 tag would ship "RigRun-0.2.0-win-x64.exe" and a feed advertising
+#      0.2.0 — a permanently dead updater. The `verify` job below fails the
+#      whole release in about ten seconds, before anything is built.
+#
+# ---------------------------------------------------------------------------
+# SECRETS, AND WHICH ONES ARE OPTIONAL (FINISH.md P0-110)
+# ---------------------------------------------------------------------------
+#   Windows: CSC_LINK (base64 .pfx), CSC_KEY_PASSWORD          — optional
+#   macOS:   CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID,
+#            APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID        — REQUIRED
+#
+# This block used to read "Absent secrets do NOT fail the build; they produce
+# unsigned artifacts (scripts/notarize.js already no-ops without the Apple
+# variables)". Both sentences described a real fail-open, and neither described
+# a safe one.
+#
+# On Windows an unsigned .exe is an honestly unsigned .exe: SmartScreen warns,
+# the user can proceed, the app works. On macOS there is no equivalent middle
+# ground. electron-builder.yml sets `hardenedRuntime: true` and ships a nested
+# Mach-O at Contents/Resources/backend/rigrun-server, so a build with CSC_LINK
+# but no Apple credentials produces a SIGNED-BUT-UNNOTARIZED bundle — one macOS
+# will not open at all, because it blocks the Electron Framework on a Team ID
+# mismatch and "Open Anyway" does not apply. open-webui/desktop#127 shipped
+# exactly that, from exactly this configuration, and collected a run of "app is
+# damaged" reports for it.
+#
+# Because macOS and Linux desktop builds are Experimental (D21) and the launch
+# budget is $0 (no Apple Developer account and no Windows code-signing
+# certificate), both are commented out of `desktop.strategy.matrix` below, so a
+# tag release publishes a Windows-only, unsigned desktop installer plus the
+# standalone server binaries and SHA256SUMS.
+#
+# When the macOS leg is eventually restored (once Apple credentials exist),
+# scripts/notarize.js fails closed instead of skipping, and the "macOS bundle is
+# signed, notarized and stapled" step below runs codesign/spctl/stapler AFTER
+# notarization and fails the macOS job if any of them says no.
+#
+# The escape hatch exists only on workflow_dispatch (`allow_unsigned_mac`),
+# which never publishes. There is deliberately no way to spend it from a tag.
+#
+# NOTHING IN THE macOS OR LINUX DESKTOP LANES HAS BEEN EXERCISED END TO END
+# (FINISH.md P5-7, D21). Build scripts stay; no macOS or Linux desktop artifacts
+# are published until built and driven on those platforms.
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# HOW TO CUT A TAG, AND THE ONE RULE THAT KEEPS THE DESKTOP UPDATER ALIVE.
+# FINISH.md P0-2725 / P0-2986. Read this before pushing any tag.
+#
+# Three tag namespaces exist in this repository and only ONE of them belongs to
+# this workflow:
+#
+#   v1.2.3            <- THIS workflow. Desktop + server release.
+#   mobile-v1.2.3     <- the mobile lane. Does not match 'v*'.
+#   go-server/v1.2.3  <- a Go MODULE tag, if the module is ever renamed to
+#                        github.com/thornveil-ai/rigrun/go-server (P3-2540 /
+#                        P3-2548). Does not match 'v*' either.
+#
+# THE RULE: a `go-server/` tag is pushed as a BARE ANNOTATED TAG and NEVER has
+# a GitHub Release attached to it.
+#
+#   git tag -a go-server/v1.0.4 -m 'go module v1.0.4' && git push origin go-server/v1.0.4
+#
+# NOT `gh release create go-server/v1.0.4`, and not `softprops/action-gh-release`
+# — both create a Release object by DEFAULT. The Go module proxy needs only the
+# tag; the Release is what does the damage.
+#
+# WHY, measured rather than reasoned (controls: jeranaias/harakat for the bare
+# tag, googleapis/google-cloud-go for slash tags with Releases):
+#
+#   * electron-updater takes the latest tag from
+#     github.com/<owner>/<repo>/releases/latest with Accept: application/json.
+#     A bare tag is invisible there, so a `go-server/` tag with no Release
+#     cannot be selected. Harmless.
+#   * Attach a Release to it and, the moment it is newer than the desktop
+#     release, that endpoint answers tag_name "go-server/v1.0.4" WITH A RAW
+#     SLASH. getBaseDownloadPath then builds
+#     releases/download/go-server/v1.0.4/latest.yml — an extra path segment, a
+#     hard 404, and EVERY INSTALLED WINDOWS AND LINUX APP STOPS UPDATING.
+#   * Two settings make it worse and neither is set today (verified: both are
+#     absent from the tree, keep them that way). `allowPrerelease` takes the tag
+#     from the Atom feed, where GitHub PERCENT-ENCODES it (go-server%2Fv1.0.4),
+#     so the feed and the API disagree about the same tag. `fullChangelog` runs
+#     semver.lt on that encoded string OUTSIDE the try/catch, turning a parse
+#     failure into ERR_UPDATER_INVALID_RELEASE_FEED.
+#
+# There is no collision today because no `go-server/` tag exists. This note is
+# here because the first person to create one will not be reading the ledger.
+# ---------------------------------------------------------------------------
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  # Lets the lane be exercised against a tag without cutting a release.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build (e.g. v1.0.5). Builds artifacts only; does not publish.'
+        required: true
+        type: string
+      # FINISH.md P0-110. Deliberately reachable ONLY from workflow_dispatch, and
+      # workflow_dispatch never reaches the `publish` job. Exercising the macOS
+      # packaging leg without an Apple account is a legitimate thing to want —
+      # it has never been done even once — but the artifact it produces cannot
+      # be opened on anyone else's machine, so it must not be able to leave.
+      allow_unsigned_mac:
+        description: 'Build the macOS leg WITHOUT notarizing. The .dmg will not open on any other machine and cannot be published.'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: '1.24'
+  NODE_VERSION: '20'
+
+jobs:
+  # ===========================================================================
+  # Gate. Runs first and alone: nothing else is worth a runner-minute until the
+  # version the artifacts will actually carry matches the tag being released.
+  # ===========================================================================
+  verify:
+    name: Verify release version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      prerelease: ${{ steps.resolve.outputs.prerelease }}
+    steps:
+      # On workflow_dispatch, build the tag that was asked for — not HEAD of the
+      # default branch, which would silently verify a different tree than the
+      # one the tag names.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          # Required by GATE 1d-iii below (check-private-material.mjs). Its
+          # history ratchet reads `git log --all`, which on the default depth-1
+          # checkout enumerates one commit and returns a private-material count
+          # near zero — under the baseline, so it would pass for the wrong
+          # reason. The gate detects the shallow clone and exits 2 instead of
+          # reporting that clean, so this line is what makes the step a verdict
+          # rather than a "could not check".
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Resolve tag
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_TAG:-}" ]; then
+            TAG="${INPUT_TAG}"
+          else
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          if [ "${TAG}" != "${TAG%%-*}" ]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Releasing ${TAG}"
+
+      # GATE 1. Fails if rigrun-desktop/package.json disagrees with the tag.
+      - name: Tag matches packaged version
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: node .github/scripts/check-release-version.mjs "$TAG"
+
+      # GATE 1b. Gate 1 ties the TAG to rigrun-desktop/package.json. This ties
+      # package.json to everything else that names a version, so the tag
+      # actually reaches the Go binaries instead of stopping at the installer
+      # filename. It also proves every `-X` in every build file targets a symbol
+      # that exists: `go build` accepts -X against a missing symbol and exits 0,
+      # so a version stamp can fail silently and still print in the log.
+      # FINISH.md P5-7.
+      - name: One product, one version, and every -X lands
+        run: node .github/scripts/check-versions.mjs
+
+      # GATE 1c. The packaging config must not name a file that is not there,
+      # and must not copy placeholder directories into the installer.
+      # FINISH.md P5-17.
+      - name: Packaging config ships payload, not placeholders
+        run: node .github/scripts/check-packaging.mjs
+
+      # GATE 1c-i. Everything RigRun ships inside the .app must be signable, and
+      # the release lane must actually assess the result. Three files have to
+      # agree on Contents/Resources/backend/rigrun-server — the lipo step below,
+      # electron-builder.yml's extraResources, and mac.binaries — and until
+      # P0-110 the third did not mention it at all, which makes notarization
+      # return Invalid and leaves a partially-signed .app on the release page.
+      # Ten milliseconds here instead of forty minutes into a macOS runner.
+      - name: Everything shipped in the .app is signed, and the lane checks
+        run: node .github/scripts/check-mac-signing.mjs
+
+      # GATE 1c-ii. No shipped launcher starts the server unauthenticated.
+      # P0-112 removed `-no-auth` from the desktop and two launchers kept it
+      # alive anyway; one was deleted, one is allowlisted here only while its
+      # host port stays bound to a literal 127.0.0.1. FINISH.md P3-172.
+      - name: No shipped launcher starts the server unauthenticated
+        run: node .github/scripts/check-no-auth-launchers.mjs
+
+      # GATE 1d. The repository must say ONE thing about its own licence. This
+      # is a release gate and not just a CI gate because rigrun-desktop/LICENSE
+      # is the NSIS click-through EULA: electron-builder resolves
+      # nsis.license relative to rigrun-desktop/, so that file — not the root
+      # one — is what every installing Windows user is asked to accept. It also
+      # asserts the AGPL body is byte-identical to the FSF text, because a
+      # summary or a link is not a copy and AGPLv3 section 4 requires a copy.
+      # FINISH.md P5-1.
+      - name: One licence, stated identically everywhere
+        run: node .github/scripts/check-licence.mjs
+
+      # GATE 1d-i. FINISH.md P0-151. No maintainer's private host, tailnet or
+      # machine name in what this tag publishes. It also runs on every pull
+      # request (ci.yml), and it runs HERE as well for the reason release.yml
+      # already records about the backend binary: a tag is the one build nobody
+      # gets to redo. Everything else on this page can be corrected in the next
+      # release; an address that ships in a tag has been published.
+      - name: No maintainer's private host, tailnet or machine name in the tree
+        run: node .github/scripts/check-private-hosts.mjs
+
+      # GATE 1d-iii. FINISH.md P0-630. Same reasoning as 1d-i, one step further:
+      # a private document that ships in a tag has been published, and unlike an
+      # address it cannot be quietly rotated afterwards. The history ratchet
+      # needs full history, which is why this job's checkout above carries
+      # fetch-depth: 0 — it did not, until this gate was added.
+      - name: The private-material gate can still see (adversarial fixture)
+        run: node .github/scripts/check-private-material.mjs --selftest
+
+      - name: No private material is publishable
+        run: node .github/scripts/check-private-material.mjs --report
+
+      # GATE 1d-ii. FINISH.md P0-153. Every document, path and command named by
+      # a message in this tag resolves. Same reasoning: the operator who reads
+      # (ref-absent: docs/security.md - quoted below as the example of a message
+      #  that names a document nobody wrote.)
+      # "See docs/security.md" at 3am reads it out of the shipped binary, and by
+      # then the only fix is another release.
+      - name: Every document, path and command a message names resolves
+        run: node .github/scripts/check-dangling-refs.mjs
+
+      # GATE 1e. Everything the build needs is actually IN the repository,
+      # proven by cloning the tag into a temp directory and building it there
+      # rather than by reasoning about .gitignore. FINISH.md P4-15.
+      #
+      # --tier=full here, --tier=fast in ci.yml, because this is the last point
+      # at which an incomplete repository is still cheap to discover. Fourteen
+      # first-party files have been invisible to git so far. The mode where
+      # that hurts most is somebody cloning a tag and finding it will not
+      # build, which no amount of green CI on a runner that already had the
+      # files on disk would have caught.
+      #
+      # --from=head is correct HERE and only here: on a tag build the checkout
+      # IS the published commit, so HEAD and the working tree coincide. The
+      # default --from=index exists for the developer's desk, where they do not.
+      - name: A fresh clone of this tag builds and passes its own gates
+        run: node .github/scripts/check-fresh-clone.mjs --from=head --tier=full
+
+  # ===========================================================================
+  # Desktop installers. One runner per platform, because electron-builder must
+  # run natively to produce NSIS / dmg / AppImage.
+  #
+  # The Go backend is built INSIDE this job, into the exact directory
+  # electron-builder.yml copies from. That is the whole point of this lane.
+  # ===========================================================================
+  desktop:
+    name: Desktop (${{ matrix.platform }})
+    needs: [verify]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+          # FINISH.md P0-117 / P0-119 — the macOS .dmg leg is DELIBERATELY ABSENT.
+          #
+          # Notarization needs an Apple Developer Program membership ($99/yr) and
+          # there is no waiver: Apple's fee-waiver page excludes individuals, sole
+          # proprietors and single-person businesses. The launch budget is $0, so
+          # no Apple credentials exist.
+          #
+          # 33D made the mac leg fail CLOSED, which is correct — a partially-signed
+          # bundle is worse than an unsigned one (macOS blocks the Electron
+          # Framework on a Team ID mismatch and "Open Anyway" does not rescue it;
+          # open-webui/desktop#127). But `publish` needs `desktop`, so a mac leg
+          # that always refuses would block releases on EVERY platform. Building it
+          # in order to refuse it is strictly worse than not building it.
+          #
+          # macOS still ships: the `server` job cross-compiles darwin/amd64 and
+          # darwin/arm64 (free, on ubuntu-latest) for the Homebrew tap. A formula
+          # install is never quarantined, so Gatekeeper never fires and no
+          # certificate is involved. Go's linker emits an ad-hoc signature when
+          # cross-compiling, which the arm64 kernel requires — verified by reading
+          # LC_CODE_SIGNATURE out of the Mach-O, 2026-08-25.
+          #
+          # TO RESTORE (once the $99 is spent): re-add the two lines below. Every
+          # gate 33D built — notarize.js refusing, mac.binaries, GATE 2b's
+          # codesign/spctl/stapler, check-mac-signing.mjs — is already in place and
+          # unchanged, and starts enforcing again the moment this leg returns.
+          #   - os: macos-latest
+          #     platform: mac
+          # D21 / S7 — the Linux desktop leg is DELIBERATELY ABSENT until built
+          # and driven end to end on Linux. Linux desktop is Experimental in
+          # feature-registry.json; standalone Linux server binaries still ship
+          # via the `server` job below, and all Linux build scripts stay intact.
+          # TO RESTORE: re-add the two lines below and restore Linux patterns in
+          # `publish`'s asset guard and provenance subject-path.
+          #   - os: ubuntu-latest
+          #     platform: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: go-server/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: rigrun-desktop/package-lock.json
+
+      # -- the step the dead workflow omitted -------------------------------
+      # Mirrors package.json's build:backend:{win,mac,linux}, plus the tag in
+      # ldflags (internal/server.Version, otherwise hardcoded to "0.2.0").
+      #
+      # macOS is built as a universal Mach-O: electron-builder.yml emits BOTH
+      # x64 and arm64 dmgs from ONE resources/backend directory, so a
+      # single-arch server would be unrunnable in one of the two installers.
+      - name: Build Go backend (${{ matrix.platform }})
+        shell: bash
+        working-directory: go-server
+        env:
+          CGO_ENABLED: '0'
+          LDFLAGS: -s -w -X github.com/thornveil-ai/rigrun/internal/server.Version=${{ needs.verify.outputs.tag }}
+          TARGET: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          OUT=../rigrun-desktop/resources/backend
+          mkdir -p "$OUT"
+          case "$TARGET" in
+            win)
+              GOOS=windows GOARCH=amd64 go build -ldflags "$LDFLAGS" -o "$OUT/rigrun-server.exe" ./cmd/serve/
+              ;;
+            linux)
+              GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o "$OUT/rigrun-server" ./cmd/serve/
+              ;;
+            mac)
+              GOOS=darwin GOARCH=amd64 go build -ldflags "$LDFLAGS" -o "$RUNNER_TEMP/rigrun-server-amd64" ./cmd/serve/
+              GOOS=darwin GOARCH=arm64 go build -ldflags "$LDFLAGS" -o "$RUNNER_TEMP/rigrun-server-arm64" ./cmd/serve/
+              lipo -create -output "$OUT/rigrun-server" "$RUNNER_TEMP/rigrun-server-amd64" "$RUNNER_TEMP/rigrun-server-arm64"
+              lipo -info "$OUT/rigrun-server"
+              chmod +x "$OUT/rigrun-server"
+              ;;
+          esac
+
+      # GATE 2. The named trap. Runs AFTER the Go build and BEFORE any packaging
+      # step, on every platform. A comment here would be worthless: this is the
+      # check that stops a backend-less installer reaching a public download page
+      # looking like a successful release.
+      - name: Backend binary is present, correct and native
+        shell: bash
+        env:
+          TARGET: ${{ matrix.platform }}
+        run: node .github/scripts/check-backend-binary.mjs "$TARGET"
+
+      - name: Install dependencies
+        working-directory: rigrun-desktop
+        run: npm ci --legacy-peer-deps
+
+      - name: Build Next.js bundle
+        working-directory: rigrun-desktop
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Build Electron main + preload
+        working-directory: rigrun-desktop
+        run: npm run build:electron
+
+      # --publish never: artifacts are collected and published once, by the
+      # `publish` job below. Three matrix jobs racing to create the same GitHub
+      # Release is a known electron-builder foot-gun, and it is avoidable.
+      # The updater feed files are still emitted at package time — verified
+      # locally: rigrun-desktop/release/latest.yml exists from the 2026-07-05
+      # `electron-builder --win` run, which also did not publish.
+      - name: Package installers
+        working-directory: rigrun-desktop
+        shell: bash
+        env:
+          TARGET: ${{ matrix.platform }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # FINISH.md P0-110. `inputs.allow_unsigned_mac` is empty on a tag push
+          # — `on.push` has no inputs — so this resolves to '' there and
+          # scripts/notarize.js refuses. It can only ever be '1' on a manual
+          # dispatch, and `publish` is gated on github.event_name == 'push'.
+          RIGRUN_UNSIGNED_MAC_BUILD: ${{ inputs.allow_unsigned_mac && '1' || '' }}
+        run: npx electron-builder --"$TARGET" --publish never
+
+      # GATE 2b. THE macOS HARD GATE (FINISH.md P0-110).
+      #
+      # scripts/notarize.js refusing without credentials closes the "notarization
+      # was silently skipped" hole. It cannot close the other one: notarization
+      # that RAN and came back Invalid, which is the expected outcome when a
+      # nested Mach-O went unsigned. @electron/notarize does throw on Invalid,
+      # but only for the .app it was handed — the .dmg is assembled afterwards,
+      # and a dmg whose ticket was never stapled still installs an app that
+      # fails on a machine with no network.
+      #
+      # So the bundle is assessed the way Gatekeeper will assess it, at the only
+      # point where the answer means anything: after notarization, before
+      # upload. This is the pattern Jan uses, and it is the step whose absence
+      # let open-webui/desktop#127 ship for weeks.
+      #
+      # `--deep --strict` is what catches the nested server specifically: without
+      # `--deep`, codesign validates the outer bundle and never descends into
+      # Contents/Resources/backend/.
+      #
+      # NEVER exercised — see the header. What is certain is the failure
+      # direction: every command here exits non-zero when it disapproves, and
+      # `set -euo pipefail` turns that into a red release.
+      - name: macOS bundle is signed, notarized and stapled
+        # Not skipped on a tag: `inputs.allow_unsigned_mac` does not exist for
+        # `on.push`, so this condition is always true there. It can only be
+        # false on a manual dispatch that explicitly asked for an unsigned
+        # build, and that run cannot publish.
+        if: matrix.platform == 'mac' && !inputs.allow_unsigned_mac
+        working-directory: rigrun-desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APP=$(find release -maxdepth 3 -name '*.app' -type d | head -1)
+          if [ -z "$APP" ]; then
+            echo "::error::no .app in release/ — packaging produced nothing to assess"
+            exit 1
+          fi
+          echo "assessing $APP"
+
+          BACKEND="$APP/Contents/Resources/backend/rigrun-server"
+          if [ ! -f "$BACKEND" ]; then
+            echo "::error::$BACKEND missing — the app ships with no server inside it"
+            exit 1
+          fi
+
+          # 1. The nested server is signed AT ALL. This is the exact defect
+          #    P0-110 names: mac.binaries missing, codesign never reaches it,
+          #    notarytool returns Invalid. A clear message here beats decoding
+          #    a notarization log.
+          echo "--- codesign -dvv on the bundled server ---"
+          if ! codesign -dvv "$BACKEND" 2>&1; then
+            echo "::error::the bundled rigrun-server is UNSIGNED. electron-builder.yml's mac.binaries must name Contents/Resources/backend/rigrun-server."
+            exit 1
+          fi
+
+          # 2. The signature covers the whole bundle, nested code included.
+          echo "--- codesign --verify --deep --strict ---"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+          # 3. Gatekeeper would actually let a user open it. This is the
+          #    assertion that distinguishes a notarized bundle from a
+          #    partially-signed one, and the one that "Open Anyway" cannot
+          #    substitute for.
+          echo "--- spctl --assess --type execute ---"
+          spctl --assess --type execute --verbose=4 "$APP"
+
+          # 4. The ticket is stapled, so it works on a machine that is offline
+          #    or behind a filter — which is most of the ones this product is
+          #    aimed at.
+          echo "--- xcrun stapler validate ---"
+          xcrun stapler validate "$APP"
+
+          for DMG in release/*.dmg; do
+            [ -f "$DMG" ] || continue
+            echo "--- xcrun stapler validate $DMG ---"
+            xcrun stapler validate "$DMG"
+          done
+
+          echo "macOS bundle assessed: signed, notarized, stapled."
+
+      # GATE 2c. DOES THE CHAIN VALIDATE (FINISH.md P0-253, P0-252).
+      #
+      # GATE 2d below asks whether a certificate BLOB is present, by reading the
+      # PE security directory — the question that can be answered from any host,
+      # including a Linux one. This asks the other question, the one a stranger's
+      # machine actually asks: *does Windows accept it.*
+      #
+      # They differ exactly where it matters, and it has now been measured rather
+      # than asserted (2026-09-13, on this repo's own artefacts). A copy of
+      # `node.exe` with ONE byte flipped deep in its image comes back:
+      #
+      #   PE reader                  signed, 15872-byte certificate table  -> CLEAN
+      #   Get-AuthenticodeSignature  HashMismatch / Authenticode           -> REFUSED
+      #
+      # A revoked, expired, untrusted or tampered signature carries a blob and
+      # fails SmartScreen. Until this step existed, nothing on this project had
+      # ever run `signtool verify /pa` or asked for `Status -eq 'Valid'` on a
+      # RigRun artefact.
+      #
+      # IT ALSO INSPECTS THE UNINSTALLER, which nothing ever had. `Uninstall
+      # RigRun.exe` is the fourth file electron-builder submits to signtool and
+      # the only one that does not survive the pack — NSIS compiles it INTO the
+      # installer — so the gate extracts it with 7-Zip (preinstalled here) and
+      # inspects it with the rest. It is the file Smart App Control blocks when a
+      # user tries to REMOVE the app, so an unsigned one is a support thread by
+      # a different route.
+      #
+      # WHY THIS IS NOW ONE VOICE WITH GATE 2d (P0-252). This step used to exit 0
+      # when CSC_LINK was empty — a green tick over artefacts it had just watched
+      # come back NotSigned — while 2d stated the same fact beside it as exit 2.
+      # Two gates, one fact, two voices, and the reassuring one was the one that
+      # had checked less. Both now speak in three exit codes and the wrapper maps
+      # them the same way.
+      #
+      # IT STILL CANNOT BLOCK A $0 RELEASE (P0-117 / P0-119): no certificate means
+      # nothing to validate, which is exit 2, which is a warning. A blob that does
+      # NOT validate is exit 1 and fails the job.
+      - name: Windows signatures validate against a real chain
+        if: matrix.platform == 'win'
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+        run: |
+          set +e
+          node .github/scripts/check-signature-chain.mjs
+          code=$?
+          set -e
+          # P0-258. Recorded so the summary step below can print BOTH answers
+          # together. A reader who sees only one of them draws the wrong
+          # conclusion from either.
+          echo "RIGRUN_CHAIN_GATE_CODE=$code" >> "$GITHUB_ENV"
+          case "$code" in
+            0) echo "chain validation: every Windows artefact validates." ;;
+            2) echo "::warning::chain validation COULD NOT CHECK (exit 2) — expected while this lane ships unsigned (FINISH.md P5-16). Read the log above for which artefact and why." ;;
+            *) echo "::error::chain validation FAILED (exit $code): an artefact carries a signature Windows will not accept, or a certificate was supplied and an artefact carries none."; exit 1 ;;
+          esac
+
+      # GATE 2d. THE PACK'S OWN VERDICT, RE-CHECKED (FINISH.md P0-243).
+      #
+      # GATE 2c above asks Windows about the artefacts. This asks whether the
+      # PACK asked, and whether what it recorded still matches the files. It is
+      # the one place the three exit codes are real exit codes:
+      #
+      #   0  every artefact carries an embedded certificate
+      #   1  the build supplied a certificate and an artefact has none — or the
+      #      hook itself recorded a contradiction
+      #   2  COULD NOT CHECK: no certificate existed, no installer was produced,
+      #      an artefact changed after the verdict was written, or the hook never
+      #      ran at all
+      #
+      # `continue-on-error: true` USED TO BE HERE AND WAS THE DEFECT (P0-252).
+      # It is one boolean over three outcomes, so it rendered exit 1 green just
+      # as readily as exit 2 — and `release/signing-verdict.json` is gitignored,
+      # meaning this gate depends entirely on the pack hook having run IN THIS
+      # SAME JOB. Split packing and verification across two jobs without carrying
+      # `release/` between them — an ordinary artefact-upload refactor nobody
+      # would review as a signing change — and this step exits 2 forever over
+      # artefacts it never saw, reported as a tick. That is precisely the defect
+      # P0-243 exists to prevent, reintroduced through CI.
+      #
+      # The case statement is what `continue-on-error` could not express: exit 2
+      # stays soft, because it is the NORMAL state of the $0 lane (P0-117 /
+      # P0-119), and exit 1 fails the job.
+      #
+      # RIGRUN_REQUIRE_SIGNING_VERDICT=1 closes the other half. A pack ran in
+      # this job, so a verdict is OWED; a missing, unparseable or stale one is
+      # now exit 1 rather than a tolerated unknown. "No certificate" is still
+      # exit 2 — the gate distinguishes "nothing to check" from "nothing to read".
+      - name: Signing verdict (three exit codes)
+        if: matrix.platform == 'win'
+        shell: bash
+        env:
+          RIGRUN_REQUIRE_SIGNING_VERDICT: '1'
+        run: |
+          set +e
+          node .github/scripts/check-signing.mjs
+          code=$?
+          set -e
+          # P0-258, as above.
+          echo "RIGRUN_SIGNING_GATE_CODE=$code" >> "$GITHUB_ENV"
+          case "$code" in
+            0) echo "signing verdict: every artefact carries an embedded certificate — PRESENCE, not validity. GATE 2c above is the validity answer." ;;
+            2) echo "::warning::signing verdict COULD NOT CHECK (exit 2) — expected while this lane ships unsigned (FINISH.md P5-16)." ;;
+            *) echo "::error::signing verdict FAILED (exit $code). A missing or stale verdict is exit 1 here because RIGRUN_REQUIRE_SIGNING_VERDICT asserts a pack ran in this job. FINISH.md P0-252."; exit 1 ;;
+          esac
+
+      # GATE 2e. THE SUMMARY, BECAUSE THE SPLIT IS ONLY SAFE IF IT IS READ
+      # (FINISH.md P0-258).
+      #
+      # 2c and 2d each now state, in their own logs, which question they
+      # answered and which they did not. That fixes the log. It does not fix the
+      # place a release reader actually looks: the job summary, which said
+      # nothing about the split at all — so "signing verdict: every artefact
+      # carries an embedded certificate" could stand alone as the Windows
+      # signing story, and that sentence is true of a HashMismatch artefact.
+      #
+      # `if: always()` is load-bearing. The case most in need of a summary is the
+      # one where a gate failed, and a summary that only appears on success is
+      # the same class of defect as a gate that only reports when clean.
+      - name: Signing summary (which question each gate answered)
+        if: always() && matrix.platform == 'win'
+        shell: bash
+        run: |
+          verdict() {
+            case "$1" in
+              0) echo "answered: YES" ;;
+              2) echo "COULD NOT CHECK — no verdict either way" ;;
+              "") echo "did not run" ;;
+              *) echo "answered: NO (exit $1)" ;;
+            esac
+          }
+          {
+            echo "### Windows signing — two gates, two questions"
+            echo ""
+            echo "| Gate | Question it answers | Result | What it does NOT answer |"
+            echo "|---|---|---|---|"
+            echo "| 2c \`check-signature-chain\` | Does Windows **accept** the signature (chain, trust, revocation, tamper)? | $(verdict "${RIGRUN_CHAIN_GATE_CODE:-}") | whether the pack intended to sign, or whether these are the artefacts it built |"
+            echo "| 2d \`check-signing\` | Is a certificate **blob present**, and does it match the pack's recorded verdict? | $(verdict "${RIGRUN_SIGNING_GATE_CODE:-}") | whether Windows accepts it — a HashMismatch artefact passes 2d by design |"
+            echo ""
+            echo "**2d green alone is not a statement that the signature is good.** Only 2c can say that."
+            echo "FINISH.md P0-253 / P0-258."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # GATE 3. Closes the loop on both traps using the real output rather than
+      # trusting the two gates above:
+      #   - an installer must exist and carry the tag's version in its name
+      #     (this is what a mismatched package.json would break);
+      #   - an updater feed must exist, or the shipped app's auto-updater points
+      #     at a release with no latest.yml and silently never updates.
+      - name: Verify packaged output
+        working-directory: rigrun-desktop
+        shell: bash
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          TARGET: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          echo "--- release/ ---"
+          ls -la release/
+
+          case "$TARGET" in
+            win)   PATTERN='*.exe';      FEED='latest.yml' ;;
+            mac)   PATTERN='*.dmg';      FEED='latest-mac.yml' ;;
+            linux) PATTERN='*.AppImage'; FEED='latest-linux.yml' ;;
+          esac
+
+          FOUND=$(find release -maxdepth 1 -name "$PATTERN" -type f)
+          if [ -z "$FOUND" ]; then
+            echo "::error::no installer matching $PATTERN in release/ — packaging produced nothing"
+            exit 1
+          fi
+
+          BAD=0
+          while IFS= read -r f; do
+            base=$(basename "$f")
+            case "$base" in
+              *"$VERSION"*) echo "  OK  $base" ;;
+              *) echo "::error::$base does not carry release version $VERSION"; BAD=1 ;;
+            esac
+          done <<< "$FOUND"
+          [ "$BAD" -eq 0 ] || exit 1
+
+          if [ ! -f "release/$FEED" ]; then
+            echo "::error::release/$FEED missing — electron-updater has no feed, so the shipped app would never see this release"
+            exit 1
+          fi
+          echo "--- $FEED ---"
+          cat "release/$FEED"
+
+          # The backend gate, re-asserted against the PACKAGED tree rather than
+          # the build input. Gate 2 proves the binary was built; this proves
+          # electron-builder actually copied it in. They are different failures:
+          # a wrong `extraResources` filter in electron-builder.yml passes gate 2
+          # and still ships an empty resources/backend.
+          case "$TARGET" in
+            win)   PACKED=$(find release/win-unpacked/resources/backend -name 'rigrun-server.exe' -type f 2>/dev/null | head -1) ;;
+            linux) PACKED=$(find release/linux-unpacked/resources/backend -name 'rigrun-server' -type f 2>/dev/null | head -1) ;;
+            mac)   PACKED=$(find release -path '*.app/Contents/Resources/backend/rigrun-server' -type f 2>/dev/null | head -1) ;;
+          esac
+          if [ -z "${PACKED:-}" ]; then
+            echo "::error::the packaged app contains no backend under resources/backend — this installer would ship with no server inside it"
+            find release -maxdepth 4 -type d -name backend || true
+            exit 1
+          fi
+          echo "  packaged backend: $PACKED ($(wc -c < "$PACKED") bytes)"
+
+      - name: Upload desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            rigrun-desktop/release/*.exe
+            rigrun-desktop/release/*.dmg
+            rigrun-desktop/release/*.AppImage
+            rigrun-desktop/release/*.deb
+            rigrun-desktop/release/*.blockmap
+            rigrun-desktop/release/latest*.yml
+
+  # ===========================================================================
+  # Standalone server binaries.
+  #
+  # Was a 5-entry windows/macos/ubuntu matrix that existed only to cross-compile
+  # Go. Verified locally on 2026-08-24 that all six GOOS/GOARCH pairs build from
+  # a single host with CGO_ENABLED=0 in seconds, so this is one ubuntu runner.
+  # ===========================================================================
+  server:
+    name: Server binaries
+    needs: [verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: go-server/go.sum
+
+      - name: Cross-compile
+        working-directory: go-server
+        env:
+          CGO_ENABLED: '0'
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          LDFLAGS="-s -w -X github.com/thornveil-ai/rigrun/internal/server.Version=${TAG}"
+          for platform in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            GOOS="${platform%/*}"
+            GOARCH="${platform#*/}"
+            EXT=""
+            if [ "$GOOS" = "windows" ]; then EXT=".exe"; fi
+            OUT="dist/rigrun-server-${GOOS}-${GOARCH}${EXT}"
+            echo "Building ${OUT}"
+            GOOS="$GOOS" GOARCH="$GOARCH" go build -ldflags "$LDFLAGS" -o "$OUT" ./cmd/serve/
+          done
+          ls -la dist/
+
+      - name: Upload server artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-binaries
+          path: go-server/dist/*
+          retention-days: 7
+          if-no-files-found: error
+
+  # ===========================================================================
+  # Publish. One job, one release, after every platform has produced a verified
+  # artifact — so a green release page never contains a partial matrix.
+  # ===========================================================================
+  publish:
+    name: Publish release
+    needs: [verify, desktop, server]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # FINISH.md P3-157. Required by actions/attest-build-provenance: the action
+      # mints a short-lived OIDC token to sign the attestation, so without
+      # id-token: write it fails rather than silently skipping.
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Flatten and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find artifacts -type f -exec cp -n {} dist/ \;
+          cd dist
+          # latest*.yml is the updater feed and .blockmap is delta-update
+          # metadata: both must be published, but neither belongs in the
+          # user-facing checksum list.
+          : > checksums-sha256.txt
+          for f in *; do
+            [ -f "$f" ] || continue
+            case "$f" in
+              latest*.yml|*.blockmap|checksums-sha256.txt|SHA256SUMS) continue ;;
+            esac
+            sha256sum "$f" >> checksums-sha256.txt
+          done
+          cp checksums-sha256.txt SHA256SUMS
+          echo "--- release payload ---"
+          ls -la
+          echo "--- SHA256SUMS ---"
+          cat SHA256SUMS
+
+      # Last line of defence: if the desktop matrix somehow contributed nothing,
+      # do not publish a "release" that is server binaries only.
+      #
+      # FINISH.md P0-123. THIS LIST REQUIRED '*.dmg' AND WOULD HAVE FAILED EVERY
+      # RELEASE. P0-119 removed the macOS leg from the `desktop` matrix -- there
+      # are no Apple credentials and no budget for them -- so no .dmg is
+      # produced, so this loop set MISSING=1 and exited 1 on the last step of the
+      # last job of every tag build. The guard and the matrix were edited in
+      # different waves and nothing compared them, which is the same defect class
+      # this file's header is about: a check whose expectation outlived the thing
+      # it was checking. Not caught earlier because the release lane has never
+      # been run end to end (see the header).
+      #
+      # The list is now DERIVED from the matrix rather than restated beside it.
+      # Add a platform back to `desktop` and its artifact becomes required here
+      # automatically; that is the property whose absence caused this.
+      - name: Release must contain every desktop installer the matrix builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          MISSING=0
+          # One entry per platform the `desktop` matrix actually includes (S7:
+          # Windows-only unsigned desktop release + SHA256SUMS / checksums-sha256.txt).
+          for pat in '*.exe' 'latest.yml' 'SHA256SUMS' 'checksums-sha256.txt'; do
+            if ! compgen -G "dist/$pat" > /dev/null; then
+              echo "::error::no $pat in release payload"
+              MISSING=1
+            fi
+          done
+          # And the reverse direction, so a restored macOS or Linux leg cannot
+          # publish a release that silently lost its paired artifact or feed.
+          if compgen -G "dist/*.dmg" > /dev/null && ! compgen -G "dist/latest-mac.yml" > /dev/null; then
+            echo "::error::a .dmg was built but latest-mac.yml is missing"
+            MISSING=1
+          fi
+          if compgen -G "dist/latest-mac.yml" > /dev/null && ! compgen -G "dist/*.dmg" > /dev/null; then
+            echo "::error::latest-mac.yml was published without a .dmg"
+            MISSING=1
+          fi
+          if (compgen -G "dist/*.AppImage" > /dev/null || compgen -G "dist/*.deb" > /dev/null) && ! compgen -G "dist/latest-linux.yml" > /dev/null; then
+            echo "::error::a Linux installer was built but latest-linux.yml is missing"
+            MISSING=1
+          fi
+          if compgen -G "dist/latest-linux.yml" > /dev/null && ! compgen -G "dist/*.AppImage" > /dev/null; then
+            echo "::error::latest-linux.yml was published without an .AppImage"
+            MISSING=1
+          fi
+          [ "$MISSING" -eq 0 ] || exit 1
+
+      # FINISH.md P3-157. Free, ~6 lines, and it answers a question a stranger
+      # downloading an unsigned binary cannot otherwise answer: was this file
+      # built by this repository's release workflow, from this commit?
+      #
+      # BE PRECISE ABOUT WHAT IT DOES NOT DO. An attestation is supply-chain
+      # provenance, verified with `gh attestation verify`. It removes exactly
+      # ZERO SmartScreen warnings: Sigstore's Fulcio root is not in the Microsoft
+      # Trusted Root Program, so Windows has never heard of it. Anyone writing
+      # release copy that implies otherwise is describing code signing, which is
+      # a different thing costing several hundred dollars a year.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.exe
+            dist/rigrun-server-*
+
+      - name: Create GitHub Release
+        # PINNED TO A FULL COMMIT SHA (FINISH.md P0-691). This read
+        # `@v2` — a MOVING major tag, so every release built whatever upstream
+        # had most recently pushed there — inside the one job in this workflow
+        # that holds `contents: write` and `id-token: write` and uploads the
+        # release assets a stranger downloads. `v2` resolved to v2.6.2
+        # (3bb1273) on 2026-09-15, via the GitHub API; upstream's current
+        # release is v3.0.3, which is a deliberate non-upgrade — pinning the
+        # SHA the moving tag already pointed at changes nothing about what runs
+        # today, and moving to v3 is a separate decision with its own testing.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ needs.verify.outputs.tag }}
+          name: RigRun ${{ needs.verify.outputs.tag }}
+          prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
+          body: |
+            Windows installer (`RigRun-*-win-x64.exe`) is **unsigned** — Windows SmartScreen will warn on first run.
+            Verify downloads against `SHA256SUMS` (also published as `checksums-sha256.txt` for the Go updater).
+            macOS and Linux desktop installers are Experimental and not published in this release; standalone `rigrun-server` binaries are included for Linux, macOS, and Windows.
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

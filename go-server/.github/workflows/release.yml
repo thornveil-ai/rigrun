@@ -1,0 +1,203 @@
+# ===========================================================================
+# THIS FILE HAS NEVER RUN. IT CANNOT RUN. DO NOT TRUST IT.
+#
+# .gitignore excludes `go-server/.github/` — in a monorepo only the root
+# .github/ is live. This is the same trap that hid the desktop CI and release
+# lanes (FINISH.md P4-4, P5-15).
+#
+# THE REAL RELEASE LANE IS /.github/workflows/release.yml. Its cross-compile
+# loop and checksum step were taken from this file.
+#
+# STILL UNPORTED, and worth porting deliberately rather than by accident:
+#   - the FIPS / BoringCrypto linux-amd64 build and its symbol assertion
+#     (the root ci.yml has a fips-build job, but the root release lane ships
+#     no FIPS binary);
+#   - syft SBOM generation, spdx-json + cyclonedx-json;
+#   - the release-blocking `go test -race` gate;
+#   - the LICENSE-file presence check.
+# ===========================================================================
+# RigRun - Release Workflow
+# Triggered on version tags (v*) to build and publish releases.
+# Supports canary releases: pre-release tags (v*-beta, v*-rc) create pre-releases.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  # -------------------------------------------------------------------------
+  # Gate: Run full test suite before building release artifacts
+  # -------------------------------------------------------------------------
+  test-gate:
+    name: Release Test Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: Run tests with race detector
+        run: go test -race -timeout 15m ./...
+
+  # -------------------------------------------------------------------------
+  # Build: Cross-compile all platforms + SBOM + checksums
+  # -------------------------------------------------------------------------
+  release:
+    name: Build and Release
+    runs-on: ubuntu-latest
+    needs: [test-gate]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify LICENSE file exists
+        run: |
+          if [ ! -f LICENSE ]; then
+            echo "ERROR: LICENSE file missing"
+            exit 1
+          fi
+          echo "LICENSE file verified: $(wc -l < LICENSE) lines"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Extract version and channel
+        id: version
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          # Determine release channel from tag
+          if [[ "${VERSION}" == *"-beta"* ]] || [[ "${VERSION}" == *"-rc"* ]]; then
+            echo "channel=beta" >> "$GITHUB_OUTPUT"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          elif [[ "${VERSION}" == *"-nightly"* ]] || [[ "${VERSION}" == *"-dev"* ]]; then
+            echo "channel=nightly" >> "$GITHUB_OUTPUT"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Building release ${VERSION}"
+
+      - name: Set build metadata
+        id: meta
+        run: |
+          echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          echo "git_commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Cross-compile all platforms
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD_TIME: ${{ steps.meta.outputs.build_time }}
+          GIT_COMMIT: ${{ steps.meta.outputs.git_commit }}
+        run: |
+          mkdir -p dist
+          LDFLAGS="-s -w -X github.com/thornveil-ai/rigrun/internal/server.Version=${VERSION}"
+
+          declare -a PLATFORMS=(
+            "linux/amd64"
+            "linux/arm64"
+            "darwin/amd64"
+            "darwin/arm64"
+            "windows/amd64"
+            "windows/arm64"
+          )
+
+          for platform in "${PLATFORMS[@]}"; do
+            GOOS="${platform%/*}"
+            GOARCH="${platform#*/}"
+            EXT=""
+            if [ "${GOOS}" = "windows" ]; then EXT=".exe"; fi
+            OUTPUT="dist/rigrun-server-${GOOS}-${GOARCH}${EXT}"
+
+            echo "Building ${OUTPUT} ..."
+            CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" go build \
+              -ldflags "${LDFLAGS}" \
+              -o "${OUTPUT}" ./cmd/serve/ || exit 1
+          done
+
+          echo "All platform builds complete."
+
+      - name: Build FIPS binary (linux/amd64)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          LDFLAGS="-s -w -X github.com/thornveil-ai/rigrun/internal/server.Version=${VERSION}-fips"
+          GOEXPERIMENT=boringcrypto CGO_ENABLED=1 go build \
+            -tags "boringcrypto" \
+            -ldflags "${LDFLAGS}" \
+            -o "dist/rigrun-server-linux-amd64-fips" ./cmd/serve/ || echo "WARNING: FIPS build failed"
+
+      - name: Verify FIPS binary
+        run: |
+          if [ -f dist/rigrun-server-linux-amd64-fips ]; then
+            go tool nm dist/rigrun-server-linux-amd64-fips | grep -qi boring && \
+              echo "FIPS binary verified with BoringCrypto symbols" || \
+              echo "WARNING: BoringCrypto symbols not found"
+          fi
+
+      - name: Install syft
+        run: curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+
+      - name: Generate SBOM
+        run: |
+          syft dir:. -o spdx-json > dist/sbom.spdx.json
+          syft dir:. -o cyclonedx-json > dist/sbom.cyclonedx.json
+          echo "SBOM generated"
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum * > checksums-sha256.txt
+          echo "Checksums:"
+          cat checksums-sha256.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          CHANNEL="${{ steps.version.outputs.channel }}"
+          PRERELEASE="${{ steps.version.outputs.prerelease }}"
+
+          # Generate release notes from git log
+          PREV_TAG=$(git tag --sort=-version:refname | head -2 | tail -1)
+          if [ -n "${PREV_TAG}" ] && [ "${PREV_TAG}" != "${VERSION}" ]; then
+            NOTES=$(git log --pretty=format:"- %s (%h)" "${PREV_TAG}..HEAD")
+          else
+            NOTES=$(git log --pretty=format:"- %s (%h)" -20)
+          fi
+
+          PRERELEASE_FLAG=""
+          if [ "${PRERELEASE}" = "true" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+
+          gh release create "${VERSION}" \
+            --title "RigRun Server ${VERSION} (${CHANNEL})" \
+            ${PRERELEASE_FLAG} \
+            --notes "## What's Changed
+
+          ${NOTES}
+
+          ## Release Channel: \`${CHANNEL}\`
+
+          ## Checksums (SHA-256)
+          \`\`\`
+          $(cat dist/checksums-sha256.txt)
+          \`\`\`
+
+          ## Installation
+          Download the binary for your platform and place it in your PATH.
+          For server deployment, use the \`deploy.yml\` workflow." \
+            dist/*

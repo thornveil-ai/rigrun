@@ -1,0 +1,64 @@
+# RigRun TUI - Integration Tests
+# Runs weekly (Ollama) and on-demand (OpenRouter)
+name: Integration Tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'  # Weekly Monday 6am UTC
+
+permissions:
+  contents: read
+
+jobs:
+  ollama-integration:
+    name: Ollama Integration
+    runs-on: ubuntu-latest
+    services:
+      ollama:
+        image: ollama/ollama:latest
+        ports:
+          - 11434:11434
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Wait for Ollama
+        run: |
+          for i in $(seq 1 30); do
+            curl -s http://localhost:11434/api/tags && break
+            sleep 2
+          done
+
+      - name: Pull test model
+        run: curl -s http://localhost:11434/api/pull -d '{"name":"tinyllama"}'
+
+      - name: Run Ollama integration tests
+        env:
+          RIGRUN_TEST_INTEGRATION: "1"
+          OLLAMA_HOST: "http://localhost:11434"
+        run: go test -v -race -tags integration -timeout 10m ./internal/ollama/
+
+  openrouter-integration:
+    name: OpenRouter Integration
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Run OpenRouter integration tests
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          RIGRUN_TEST_INTEGRATION: "1"
+        run: go test -v -race -tags integration -timeout 5m ./internal/cloud/

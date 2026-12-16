@@ -1,0 +1,111 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Contributor License Agreement gate.
+#
+# A pull request from anyone who has not signed CLA.md fails this check.
+# The check is what blocks the merge — but ONLY once it is added to the
+# repository ruleset as a required status check. Adding this file alone
+# blocks nothing. See _private_docs/P5-5-cla.md for the exact command.
+# (ref-absent: _private_docs/P5-5-cla.md — internal maintainer note, gitignored;
+#  cited for provenance, not as somewhere a contributor is expected to go.)
+#
+# WHY pull_request_target AND WHY IT IS SAFE HERE
+# -----------------------------------------------
+# The action must write to the signature store, which lives in this repository.
+# A `pull_request` run from a fork gets a read-only token, so it cannot. The
+# `pull_request_target` event runs in the context of the BASE repository with a
+# writable token — which is dangerous if you then check out and execute the
+# fork's code. This workflow never runs `actions/checkout`, never runs a build,
+# and never executes anything from the pull request. It reads the PR's author
+# and its comments through the API and writes a JSON file. Keep it that way: do
+# not add a checkout step to this file.
+
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  actions: write        # required to re-run the check after a signature
+  contents: write       # required to write the signature file
+  pull-requests: write  # required to post and update the bot comment
+  statuses: write       # required to set the check state
+
+concurrency:
+  group: cla-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  cla:
+    name: CLA signed
+    runs-on: ubuntu-latest
+    # Run on PR events, and on issue comments only when the comment is on a PR
+    # and is either the acceptance sentence or a maintainer recheck.
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request != null &&
+       (contains(github.event.comment.body, 'I hereby accept its terms') ||
+        github.event.comment.body == 'recheck'))
+    steps:
+      - name: Check CLA signature
+        # Third-party action, PINNED TO A FULL COMMIT SHA (FINISH.md P0-691).
+        #
+        # This line read `@v2.6.1` until 2026-09-15, with a comment saying to
+        # pin it before the repository went public. The reason it is the single
+        # sharpest supply-chain line in this repository: a git TAG is mutable,
+        # and the job it names runs on `pull_request_target` with `contents:
+        # write` and `actions: write` against the BASE repository. Anyone who
+        # could move that tag — an upstream compromise, or an upstream
+        # maintainer's own mistake — would be executing code with write access
+        # to RigRun, triggered by any stranger opening a pull request. A SHA
+        # cannot be re-pointed.
+        #
+        # ca4a40a is the commit v2.6.1 pointed at on 2026-09-15, resolved from
+        # the GitHub API (`git/ref/tags/v2.6.1`) rather than read off a page.
+        # To upgrade, resolve the new tag to its SHA the same way and replace
+        # both the SHA and the trailing comment together.
+        uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Where signatures are stored: a dedicated orphan branch of this repo.
+          # Never main — a signature write must not touch the released tree.
+          branch: cla-signatures
+          path-to-signatures: signatures/v1/cla.json
+          path-to-document: https://github.com/thornveil-ai/rigrun/blob/main/CLA.md
+
+          # The exact sentence a contributor must post. Must match CLA.md.
+          custom-notsigned-prcomment: >
+            Thanks for the pull request.
+
+
+            RigRun is published under the AGPL-3.0, and the CLA is what keeps
+            Thornveil able to license contributions on other terms later — which
+            only works if one party can license every line. Before this can be
+            merged, please read
+            [**CLA.md**](https://github.com/thornveil-ai/rigrun/blob/main/CLA.md)
+            — it is short, you keep your copyright, and you keep every right to
+            your own work.
+
+
+            If you agree, post a new comment on this pull request containing
+            **exactly**:
+
+          custom-pr-sign-comment: 'I have read the RigRun Contributor License Agreement and I hereby accept its terms.'
+          custom-allsigned-prcomment: 'All contributors have signed the CLA. Thank you.'
+
+          # Contributors exempt from signing. Keep this list short and justified:
+          # bots that open PRs, and nobody else. A human in this list is a hole.
+          allowlist: dependabot[bot],renovate[bot],github-actions[bot]
+
+          # Every commit author in the PR must have signed, not just the opener.
+          # This closes the "co-authored-by an unsigned party" gap.
+          remote-organization-name: ''
+          remote-repository-name: ''
+          create-file-commit-message: 'chore(cla): record contributor signature'
+          signed-commit-message: 'chore(cla): $contributorName signed the CLA in #$pullRequestNo'
+          lock-pullrequest-aftermerge: false

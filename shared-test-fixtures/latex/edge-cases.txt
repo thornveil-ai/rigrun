@@ -1,0 +1,47 @@
+Empty expression:
+$$
+
+Single character:
+$x$
+
+Unmatched braces:
+$\frac{1{2}$
+
+Deeply nested fractions:
+$\frac{\frac{\frac{a}{b}}{c}}{d}$
+
+Very long expression:
+$\int_{-\infty}^{\infty} \frac{1}{\sigma\sqrt{2\pi}} \exp\left(-\frac{1}{2}\left(\frac{x-\mu}{\sigma}\right)^2\right) dx = 1 \quad \text{for all } \mu \in \mathbb{R}, \sigma > 0 \text{ (Gaussian normalization)}$
+
+Unknown command:
+$\unknowncommand{x}$
+
+Just text inside math:
+$hello world$
+
+Dollar sign in text (not math):
+The price is $50 and the other item costs $100.
+
+Nested environments:
+$$\begin{cases} x + y = 1 \\ \begin{cases} a = 2 \\ b = 3 \end{cases} \end{cases}$$
+
+Mismatched delimiters:
+$\left( \frac{a}{b} \right]$
+
+Double dollar in inline context:
+This is $$not display$$ math or is it?
+
+Escaped dollar:
+\$100 is not math
+
+Adjacent math expressions:
+$a+b$$c+d$
+
+Math with HTML-like content:
+$x < y > z$
+
+Empty subscript/superscript:
+$x_{}^{}$
+
+Unicode in math:
+$\alpha + \beta = \gamma$

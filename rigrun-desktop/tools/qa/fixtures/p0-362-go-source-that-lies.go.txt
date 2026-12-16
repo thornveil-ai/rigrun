@@ -1,0 +1,117 @@
+// Copyright (c) 2024-2026 Jesse Morgan
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// AN ADVERSARIAL INPUT FOR THE GO HALF OF THE P0-362 GATE.
+//
+// Five source-reading gates in this effort have now been caught matching their
+// own prose: an `<img>` inside a wrapped comment, `"page.route()"` in a file
+// header, a `console.warn` in a comment satisfying a build-failing rule, and a
+// comment reading "`sw.WriteHeaders()` is 237 lines below" that was
+// indistinguishable from code calling it. So this file says every single thing
+// the gate looks for, in every position where saying it means nothing:
+//
+//   s.route("GET /v1/trap-line-comment", s.handleTrapLineComment)
+//   ctx, cancel := context.WithTimeout(r.Context(), 900*time.Second)
+//   w.Header().Set("Content-Type", "text/event-stream")
+//   beginSSEStream(w, "trap-line-comment")
+//
+// A gate that reads the four lines above finds a 900-second route that does not
+// exist, and reports a client call site as broken against it.
+//
+// .txt rather than .go ON PURPOSE: this is a fixture for a Node gate, and a
+// .go file here would be compiled by `go build ./...` and would fail.
+
+package trap
+
+/*
+A BLOCK COMMENT SAYING THE SAME THINGS, because P0-241's `<img>` gate matched a
+WRAPPED block comment and the continuation line is the half that gets missed:
+
+	s.route("POST /v1/trap-block-comment", s.handleTrapBlockComment)
+	ctx, cancel := context.WithTimeout(r.Context(), 800*time.Second)
+	w.Header().Set("Content-Type", "text/event-stream")
+
+and the sentence form too, wrapped so that the construct lands at the start of a
+continuation line: this handler used to call
+beginSSEStream(w, "trap") before it was rewritten, which is exactly the shape of
+P3-497's "`sw.WriteHeaders()` is 237 lines below".
+*/
+
+const trapDuration = 700 * time.Second
+
+// A RAW STRING containing the same things. `stripGoComments` keeps string
+// literals on purpose — the stream signal IS a literal — so a raw string is the
+// position where the stream rule is most exposed.
+const helpText = `
+	s.route("GET /v1/trap-raw-string", s.handleTrapRawString)
+	context.WithTimeout(r.Context(), 600*time.Second)
+`
+
+// BRACES INSIDE STRING LITERALS. This is not a prose trap, it is the structural
+// one: a brace counter that can see string contents never closes this function,
+// drops it AND everything declared after it, and reports a silent pass.
+func templateNoise() string {
+	pattern := "{"
+	closing := "}"
+	tmpl := "{{.Name}} has {{len .Items}} items {"
+	return pattern + closing + tmpl
+}
+
+// ---------------------------------------------------------------------------
+// THE REAL DECLARATIONS. Everything below this line is code.
+// ---------------------------------------------------------------------------
+
+func (s *Server) registerTrapRoutes() {
+	s.route("GET /v1/real-slow", s.handleRealSlow)
+	s.router.HandleFunc("POST /v1/real-stream", s.handleRealStream)
+	s.route("GET /v1/real-fast", s.handleRealFast)
+	s.route("GET /v1/real-detached", s.handleRealDetached)
+
+	// The concatenated form, which is how `projects` and `fileapi` register
+	// every route they serve and which a literal-only reader cannot see at all.
+	for _, prefix := range []string{"/v1", "/api/v1"} {
+		mux.HandleFunc("GET "+prefix+"/real-prefixed", svc.handleRealPrefixed)
+	}
+}
+
+// handleRealSlow budgets 90 s, in its own body, on the request's context.
+// It also carries an unbalanced brace inside a STRING LITERAL, because that is
+// where the structural trap has teeth: lose this function and the gate has no
+// verdict on the very route it exists to judge.
+func (s *Server) handleRealSlow(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+	defer cancel()
+	_ = "budget {"
+	_ = ctx
+}
+
+// handleRealStream streams unconditionally.
+func (s *Server) handleRealStream(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	beginSSEStream(w, "real-stream")
+	_ = "frame }"
+}
+
+// handleRealFast does no bounded work at all.
+func (s *Server) handleRealFast(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, map[string]string{"ok": "{yes}"})
+}
+
+// handleRealDetached spends ten minutes, but NOT on the request. A background
+// context outlives the response, so it bounds nothing the client is waiting on
+// and must not be read as this route's budget.
+func (s *Server) handleRealDetached(w http.ResponseWriter, r *http.Request) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		_ = ctx
+	}()
+	writeJSON(w, map[string]string{"queued": "1"})
+}
+
+// handleRealPrefixed resolves a duration through a named constant.
+func (svc *Service) handleRealPrefixed(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), trapDuration)
+	defer cancel()
+	_ = ctx
+}

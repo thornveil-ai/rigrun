@@ -1,0 +1,138 @@
+# syntax=docker/dockerfile:1
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# =============================================================================
+# RigRun Production Dockerfile
+# Multi-stage build for minimal, secure container image
+# Supports multi-arch (amd64, arm64) via TARGETARCH
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Stage 1: Build
+# ---------------------------------------------------------------------------
+# Pin to specific image digest for reproducible builds.
+# Update digest after verifying:
+#   docker pull golang:1.24-alpine
+#   docker inspect --format='{{index .RepoDigests 0}}' golang:1.24-alpine
+FROM golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 AS builder
+
+# Multi-arch support — set by docker buildx or defaults to amd64
+ARG TARGETARCH=amd64
+
+# Install ca-certificates for HTTPS and tzdata for timezone support
+RUN apk add --no-cache ca-certificates tzdata git
+
+WORKDIR /build
+
+# Copy dependency manifests first for layer caching
+COPY go.mod go.sum ./
+RUN go mod download && go mod verify
+
+# Copy source code
+COPY . .
+
+# Build static server binary with all optimizations
+# -trimpath: remove file system paths from binary
+# -ldflags: strip debug info, disable symbol table, inject version
+ARG VERSION=unknown
+ARG BUILD_TIME=unknown
+ARG GIT_COMMIT=unknown
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build \
+    -trimpath \
+    -ldflags="-s -w \
+        -X main.Version=${VERSION} \
+        -X main.BuildDate=${BUILD_TIME} \
+        -X main.GitCommit=${GIT_COMMIT}" \
+    -o /build/rigrun-server \
+    ./cmd/serve
+
+# Build static healthcheck binary (used by HEALTHCHECK in distroless)
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build \
+    -trimpath -ldflags="-s -w" \
+    -o /build/healthcheck \
+    ./cmd/healthcheck
+
+# P3-187: an EMPTY directory that the runtime stage copies in owned by nonroot.
+# Docker seeds a fresh named volume from whatever the image has at the mount
+# point, ownership included -- and if the image has nothing there, the volume
+# is created root:root 0755 and the nonroot process cannot write a byte to its
+# own data directory. See the COPY in stage 2.
+RUN mkdir -p /seed/data
+
+# ---------------------------------------------------------------------------
+# Stage 2: Runtime
+# ---------------------------------------------------------------------------
+# Pin to specific image digest for reproducible builds.
+# Update digest after verifying:
+#   docker pull gcr.io/distroless/static-debian12:nonroot
+#   docker inspect --format='{{index .RepoDigests 0}}' gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:a9329520abc449e3b14d5bc3a6ffae065bdde0f02667fa10880c49b35c109fd1
+
+# OCI image labels (https://github.com/opencontainers/image-spec/blob/main/annotations.md)
+LABEL org.opencontainers.image.title="RigRun" \
+      org.opencontainers.image.description="Classification-aware AI chat server with NIST 800-53 controls and LLM routing" \
+      org.opencontainers.image.vendor="Thornveil LLC" \
+      org.opencontainers.image.authors="Jesse Morgan" \
+      org.opencontainers.image.url="https://github.com/thornveil/rigrun" \
+      org.opencontainers.image.source="https://github.com/thornveil/rigrun" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later" \
+      org.opencontainers.image.base.name="gcr.io/distroless/static-debian12:nonroot"
+
+# Copy timezone data and CA certificates from builder
+COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+
+# Copy the compiled binaries
+COPY --from=builder /build/rigrun-server /usr/local/bin/rigrun-server
+COPY --from=builder /build/healthcheck /usr/local/bin/healthcheck
+
+# Data directory for persistent state (sessions, chat history, file metadata)
+#
+# In distroless:nonroot the nonroot user is UID/GID 65532 (this comment said
+# 65534 -- that is `nobody`, not `nonroot`; see /etc/passwd in the base image).
+#
+# P3-187: the --chown is the whole point of this COPY. `VOLUME ["/data"]` on
+# its own does NOT make /data writable: Docker initialises a new named volume
+# from the image content at that path, and with no such path in the image the
+# volume is created root:root 0755. The server then runs as nonroot and cannot
+# create anything under it --
+#   FATAL: audit logger unavailable: failed to secure audit log directory:
+#   cannot create /data/.rigrun: mkdir /data/.rigrun: permission denied
+# -- so docker-compose.production.yml exited 1 on its FIRST start. Shipping an
+# empty, correctly-owned /data in the image is what makes a fresh volume
+# writable; there is no shell in distroless to chown it at runtime, and doing
+# it in an entrypoint would need root, which `cap_drop: ALL` and
+# `no-new-privileges` correctly refuse.
+COPY --from=builder --chown=65532:65532 /seed/data /data
+VOLUME ["/data"]
+
+# Environment defaults
+#
+# P3-187: HOME=/data is load-bearing, not cosmetic. The audit log is pinned to
+# $HOME/.rigrun/audit.log and deliberately does NOT follow RIGRUN_DATA_DIR --
+# the AU-9 write-guard is built around that path being fixed (docs/RUNBOOK.md,
+# and the note on internal/envutil's knownPrivateResolvers). The distroless
+# base sets HOME=/home/nonroot, which lives on the image layer: it is wiped on
+# every recreate, and under `read_only: true` it cannot even be created, so the
+# server FATALs at startup before it serves a request. Pointing HOME at the
+# declared VOLUME puts the audit chain -- and the rest of the HOME-resolved
+# security state -- on the same durable volume as the data it describes.
+ENV RIGRUN_DATA_DIR=/data \
+    HOME=/data \
+    RIGRUN_LOG_LEVEL=info \
+    TZ=UTC
+
+# Expose the API server port
+EXPOSE 8787
+
+# Run as non-root user (provided by distroless:nonroot base image)
+USER nonroot:nonroot
+
+# Native healthcheck — compiled-in Go binary, no shell/curl/wget needed
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=30s \
+    CMD ["/usr/local/bin/healthcheck"]
+
+ENTRYPOINT ["/usr/local/bin/rigrun-server"]
+CMD ["-port", "8787"]

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "unauthorized",
+    "description": "Missing or invalid authentication token",
+    "status": 401,
+    "response": {
+      "type": "https://api.rigrun.com/errors/unauthorized",
+      "title": "Unauthorized",
+      "status": 401,
+      "detail": "The request lacks valid authentication credentials. Provide a valid Bearer token in the Authorization header.",
+      "instance": "/v1/messages"
+    }
+  },
+  {
+    "id": "forbidden",
+    "description": "Authenticated but insufficient permissions",
+    "status": 403,
+    "response": {
+      "type": "https://api.rigrun.com/errors/forbidden",
+      "title": "Forbidden",
+      "status": 403,
+      "detail": "You do not have permission to access this resource. Your account tier does not include access to the requested model.",
+      "instance": "/v1/messages"
+    }
+  },
+  {
+    "id": "not_found",
+    "description": "Resource does not exist",
+    "status": 404,
+    "response": {
+      "type": "https://api.rigrun.com/errors/not-found",
+      "title": "Not Found",
+      "status": 404,
+      "detail": "Conversation with id '550e8400-e29b-41d4-a716-446655440099' was not found.",
+      "instance": "/v1/conversations/550e8400-e29b-41d4-a716-446655440099"
+    }
+  },
+  {
+    "id": "validation_error",
+    "description": "Request body validation failure with field errors",
+    "status": 422,
+    "response": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation. See 'fieldErrors' for details.",
+      "instance": "/v1/messages",
+      "fieldErrors": [
+        {
+          "field": "content",
+          "message": "content is required",
+          "code": "required"
+        },
+        {
+          "field": "conversation_id",
+          "message": "conversation_id must be a valid UUID",
+          "code": "invalid_format"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rate_limited",
+    "description": "Too many requests with Retry-After header",
+    "status": 429,
+    "headers": {
+      "Retry-After": "23",
+      "X-RateLimit-Limit": "60",
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": "1700000023"
+    },
+    "response": {
+      "type": "https://api.rigrun.com/errors/rate-limited",
+      "title": "Rate Limited",
+      "status": 429,
+      "detail": "You have exceeded the rate limit of 60 requests per minute. Please retry after 23 seconds.",
+      "instance": "/v1/messages",
+      "retryAfter": 23
+    }
+  },
+  {
+    "id": "internal_server_error",
+    "description": "Unexpected server-side error",
+    "status": 500,
+    "response": {
+      "type": "https://api.rigrun.com/errors/internal-error",
+      "title": "Internal Server Error",
+      "status": 500,
+      "detail": "An unexpected error occurred while processing your request. Please try again later. If the problem persists, contact support@rigrun.com.",
+      "instance": "/v1/messages",
+      "traceId": "trace_abc123def456"
+    }
+  },
+  {
+    "id": "bad_gateway",
+    "description": "Upstream AI provider unavailable",
+    "status": 502,
+    "response": {
+      "type": "https://api.rigrun.com/errors/bad-gateway",
+      "title": "Bad Gateway",
+      "status": 502,
+      "detail": "The upstream AI provider returned an invalid response. This is typically transient. Please retry with exponential backoff.",
+      "instance": "/v1/messages"
+    }
+  },
+  {
+    "id": "service_unavailable",
+    "description": "Service temporarily unavailable during maintenance",
+    "status": 503,
+    "headers": {
+      "Retry-After": "300"
+    },
+    "response": {
+      "type": "https://api.rigrun.com/errors/service-unavailable",
+      "title": "Service Unavailable",
+      "status": 503,
+      "detail": "The service is temporarily unavailable for scheduled maintenance. Expected duration: 5 minutes.",
+      "instance": "/v1/messages",
+      "retryAfter": 300
+    }
+  }
+]

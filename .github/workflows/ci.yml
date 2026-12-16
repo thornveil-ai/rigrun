@@ -1,0 +1,1036 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: rigrun CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  # Allow manual runs from the Actions tab
+  workflow_dispatch:
+
+# Restrict default token permissions for security
+permissions:
+  contents: read
+
+# Cancel in-progress runs of this workflow on the same branch/PR when new commits are pushed
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # =============================================================================
+  # Packaging + version integrity
+  #
+  # First job, and needs nothing but node. Both gates run in about a second and
+  # both cover defects that stay invisible until release day:
+  #
+  #   check-packaging  FINISH.md P5-17. extraResources copied resources/ollama/
+  #                    and resources/pyros/ into every installer; each held one
+  #                    tracked file, a developer README, and no payload has ever
+  #                    been committed for either. Also asserts every asset path
+  #                    the config names exists - mac.icon and linux.icon both
+  #                    pointed at public/icons, which does not exist.
+  #
+  #   check-versions   FINISH.md P5-7. Five declarations named the product
+  #                    version and three disagreed; and `go build -X` against a
+  #                    symbol that does not exist exits 0 and silently discards
+  #                    the value, which is how `make build-server` stamped
+  #                    nothing for its entire existence while logging success.
+  #
+  #   check-licence    FINISH.md P5-1. 1,482 tracked files carried a proprietary
+  #                    SPDX identifier in their headers while LICENSE said AGPL.
+  #                    A header is what gets copied when someone reuses one file
+  #                    rather than the repository, so a partial licence flip is a
+  #                    contradiction that surfaces years later in front of a
+  #                    lawyer. Also hashes the AGPL body against the published
+  #                    FSF text - tag v1.0.4 shipped a 37-line LICENSE that was
+  #                    a summary and a link, and AGPLv3 section 4 wants a copy.
+  #                    (This comment quotes no identifier verbatim on purpose:
+  #                    check-licence.mjs RULE 1 greps for the old string, and a
+  #                    gate that trips on its own documentation gets exempted,
+  #                    and an exempted gate stops being a gate.)
+  # =============================================================================
+  packaging:
+    name: Packaging + versions + licence
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # fetch-depth: 0 is REQUIRED by check-private-material.mjs, which
+          # ratchets the count of private-material documents in this history
+          # (370 today, FINISH.md P0-631). The default depth-1 checkout makes
+          # `git log --all` enumerate one commit: a non-empty answer, so a naive
+          # emptiness guard passes, and a near-zero count that clears the
+          # baseline for entirely the wrong reason. The gate detects the shallow
+          # clone and exits 2 rather than reporting that clean, so without this
+          # line the job fails "could not check" on every pull request.
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Packaging config ships payload, not placeholders
+        run: node .github/scripts/check-packaging.mjs
+
+      - name: One product, one version, and every -X lands
+        run: node .github/scripts/check-versions.mjs
+
+      # FINISH.md [[P3-174]], the half 33D left open. Both of these were wired
+      # into release.yml ONLY, so a broken launcher or a mac.binaries entry that
+      # no longer matches survived on `main` until release o'clock -- the worst
+      # moment to learn it, because the branch is already tagged. Neither gate
+      # needs macOS: both read the repository's own files, which is why they can
+      # run here on ubuntu alongside the rest.
+      - name: macOS signing config still names what it signs
+        run: node .github/scripts/check-mac-signing.mjs
+
+      - name: No launcher starts the server with authentication off
+        run: node .github/scripts/check-no-auth-launchers.mjs
+
+      - name: One licence, stated identically everywhere
+        run: node .github/scripts/check-licence.mjs
+
+      # FINISH.md P0-151. One maintainer's Tailscale address was in 21 files:
+      # two functional (a QA tool defaulted to firing HTTP at it, and
+      # openapi.yaml published it as an `example:` that the generated TypeScript
+      # inherited) and nineteen inert fixtures. Individually defensible;
+      # collectively a map of one person's private network — four addresses,
+      # their IPv6 counterparts, the tailnet's DNS suffix and four machine names
+      # — in a repository about to be published. This gate is what stops the real
+      # ones coming back, and it runs on every pull request rather than only at
+      # release o'clock, because a leak that reaches a tag has already shipped.
+      - name: No maintainer's private host, tailnet or machine name in the tree
+        run: node .github/scripts/check-private-hosts.mjs
+
+      # FINISH.md P0-630. check-private-hosts covers the maintainer's NETWORK;
+      # this covers his private MATERIAL — the audit corpus, the internal
+      # ledgers, the marketing launch scripts, the history/secret-scan
+      # inventories. Until now the control on all of it was that one person
+      # remembered not to commit it, and this repository is about to accept
+      # outside contributors, at which point remembering stops being a control.
+      #
+      # It runs its own adversarial fixture FIRST and on its own exit code. A
+      # scanner that finds nothing has two possible meanings and only one of
+      # them is good news; the selftest is what separates them, and it caught
+      # this gate blind to its own headline case once already (the fixture's
+      # negation rule could not re-include through an excluded directory, so the
+      # rule reported 10/10 green while the class it exists for was untested).
+      - name: The private-material gate can still see (adversarial fixture)
+        run: node .github/scripts/check-private-material.mjs --selftest
+
+      - name: No private material is publishable
+        run: node .github/scripts/check-private-material.mjs --report
+
+      # FINISH.md P0-153. go-server/cmd/serve/main.go told a failed operator
+      # (ref-absent: docs/security.md - the missing file this gate was built for;
+      #  quoted here to say it is missing, which is the opposite of the defect.)
+      # "See docs/security.md"; no such file has ever existed. Two independent
+      # instances turned up in one wave from two different agents, which is what
+      # makes it a class rather than a typo. A reference either resolves or
+      # wastes the reader's time, and a machine can tell which — so it is checked
+      # here instead of being discovered by the person the message was for.
+      - name: Every document, path and command a message names resolves
+        run: node .github/scripts/check-dangling-refs.mjs
+
+      # FINISH.md P0-1656 / P3-1859, and the sibling of the step above: that one
+      # says a message naming a DOCUMENT must name one that exists, this one says
+      # the same of a LEDGER ROW. At wave 62, 140 row ids were cited in files a
+      # clone receives with no row behind them -- 602 citations across 156 files,
+      # 30 of them the NAME of a shipped, passing test. cmd/serve/main.go:679
+      # names the gap in its own words: "no gate in this repository checks a row
+      # id cited in source". Runs with --report so the reverse count (filed rows
+      # nothing cites) is printed without being failed on -- see DECISION 5 in
+      # the gate.
+      - name: Every ledger row id a comment names resolves
+        run: node .github/scripts/check-ledger-citations.mjs --report
+
+      # FINISH.md P0-62 / P0-44. This step used to carry --accept-partial=3, a
+      # WRITTEN ACKNOWLEDGEMENT that three of the gate's four compliance
+      # documents were not in the repository at all: go-server/.gitignore
+      # excluded *_PLAN*.md and *_CHECKLIST*.md, which caught STIG_CHECKLIST.md,
+      # TEST_PLAN.md and SYSTEM_SECURITY_PLAN.md. A CI checkout contained only
+      # POAM.md, so this step verified 36 paths / 30 symbols where the same gate
+      # over the full table verifies well over 350 of each -- about a tenth --
+      # and printed OK either way until P0-62 made it print PARTIAL.
+      #
+      # THE FLAG IS GONE because the decision behind it was made: all four
+      # documents are tracked (go-server/.gitignore carries the three negations
+      # and says why). The script asked for exactly this -- "when it is made, the
+      # flag stops having anything to accept and the gate says so; delete it
+      # then" -- and with nothing left to accept, a document going missing is now
+      # a build failure rather than an allowance. Which is the whole point: these
+      # are the documents an assessor reads.
+      - name: Every compliance citation resolves to real code
+        run: node .github/scripts/check-evidence.mjs
+
+      # FINISH.md P0-51. The TLS floor was 1.2 in every constant and 1.3 in the
+      # prose, and the compliance documents cited a test BY NAME as proof of the
+      # 1.3 figure while that test asserted 1.2 and would have passed on a
+      # 1.2-only server. check-evidence.mjs could not catch it: it verifies that
+      # a cited symbol EXISTS, and TestGetTLSConfig_MinVersion did exist. This
+      # gate checks the VALUE, deriving the floor from the constant that
+      # enforces it rather than from a table it carries.
+      - name: One TLS floor, derived from the code that enforces it
+        run: node .github/scripts/check-tls-floor.mjs
+
+      # FINISH.md P0-52. Five NIST control counts were published under one
+      # label and three had stopped reproducing. They were never five versions
+      # of one number - they counted different artifacts. This derives each
+      # from source under its own name and fails if any published figure is one
+      # no derivation produces. It also compares the SET of on-device verified
+      # controls against the checkControl switch arms, because a table with the
+      # right total and the wrong members is still wrong.
+      - name: Every published NIST count reproduces from source
+        run: node .github/scripts/check-nist-counts.mjs
+
+      # FINISH.md P0-123. The NIST gate covered one family of published figures.
+      # The README carried a second family with no gate at all, and on 2026-08-26
+      # ELEVEN of them were wrong: the Go test-function count was stale by 523,
+      # the Vitest count by 663, the Electron badge by seven major versions, and
+      # the headline test total was too BIG because it summed 2,745 Flutter tests
+      # from a repository that split off months earlier. Every one sat in the
+      # first screen and a half a stranger reads.
+      #
+      # Same rule as the NIST gate: derive from tracked files, fail if a
+      # published figure stops reproducing. One published number is deliberately
+      # NOT derived here -- the Vitest RUNTIME case count -- and the script's
+      # header says so and says what is gated instead.
+      - name: Every published README count reproduces from the tree
+        run: node .github/scripts/check-readme-counts.mjs
+
+      # FINISH.md P0-2120. Both of these were written, committed, and invoked
+      # by NOTHING -- found by repo-gates.mjs, which derives its registry from
+      # this file and reports any .github/scripts/check-*.mjs no workflow names.
+      # check-publication-readiness.mjs is the sharper of the two: a gate about
+      # making this repository public, sitting unrun on the eve of making this
+      # repository public, and red when it was finally executed by hand.
+      #
+      # Both ask GitHub about THIS repository, so both need a token and both
+      # exit 2 -- could not check -- without one. They are wired with
+      # `continue-on-error: false` deliberately: an exit 2 here must fail the
+      # job, because a gate that cannot reach its subject has not cleared it.
+      - name: Every declared publication mechanic is actually wired
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/check-publication-readiness.mjs
+
+      - name: Every label an issue template selects exists on the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/check-issue-template-labels.mjs
+
+      # FINISH.md P3-190. A refusal test proves a thing is refused; it does not
+      # prove the mechanism that would have ALLOWED it was ever wired up.
+      # P0-88's AC-4 file asserted a cloud call was blocked and passed just as
+      # happily against an enforcer that blocked everything, because nothing in
+      # it ever asked for a call that should succeed.
+      #
+      # 34B measured this before it was built: per-FUNCTION the rule flags half
+      # the refusal tests in the repo and is unusable. Per-FILE it flags a
+      # tractable handful -- and it flags P0-88's own file. 37D then triaged
+      # that handful and fixed three real gaps with real controls, each verified
+      # by breaking the mechanism and watching the REFUSAL tests keep passing
+      # while only the new control went red.
+      #
+      # Five of the twelve were false positives of a name rule: in Go the
+      # control routinely lives inside a refusal-named test, or as a table row.
+      # Those entries cite the control by its own text, and the gate fails if
+      # that text disappears -- so an exemption cannot outlive the thing it
+      # points at, which is the one way this list could become the
+      # baseline-absorbs-signal failure it exists to avoid.
+      # FINISH.md P3-2387 blind spot (5): `judgeFile`, `isRefusal` and
+      # `extractTests` were exported "so the judgement can be tested" and
+      # NOTHING IN THE TREE IMPORTED THEM -- a vacuous-pass gate with no
+      # positive control of its own. The selftest runs FIRST on purpose: it is
+      # the difference between "no file is blind" and "the rule that decides
+      # blindness stopped matching", and a verdict from an unchecked judge is
+      # the shape this whole gate exists to refuse.
+      - name: Positive-control gate self-test (the judge is judged first)
+        run: node .github/scripts/check-positive-controls.mjs --selftest
+
+      - name: Every refusal test proves the mechanism can also succeed
+        run: node .github/scripts/check-positive-controls.mjs
+
+      # FINISH.md GATE-CONTRACT. Client/server contract drift is one of this
+      # project's two dominant defect classes and ten waves fixed INSTANCES of
+      # it one at a time -- P3-126 (an uppercase dialog against a lowercase
+      # server: every value it could send was refused), P0-99 (FOUO stamped
+      # CONFIDENTIAL), P3-158 (enums diverging by membership), P1-33 (lowercase
+      # tier ids against a capitalised allow-list; the save returned 200 and
+      # changed nothing). Every one is a set of allowed strings written down
+      # more than once and maintained in one copy.
+      #
+      # Half the pipeline was already right: api-types.ts is GENERATED from
+      # openapi.yaml and a test fails when it is stale (P1-42), so the client
+      # types cannot drift from the spec. Nothing checked the link before that
+      # one -- the spec against the Go declarations it describes -- and on the
+      # tree this gate was written against, two of them had already drifted:
+      # UpdateConversationRequest omitted `fouo` (which the reclassify control
+      # SENDS) and RoutingDecisionRequest omitted FOUO (which the handler
+      # accepts and whose own 400 message advertises).
+      #
+      # It also generates the runtime arrays a dropdown needs, forbids a new
+      # hand-written copy of a registered vocabulary, and prints its exception
+      # table on every run. What it does NOT cover is written at the top of the
+      # script, above the rules, on purpose.
+      - name: Every wire vocabulary has one source
+        run: node .github/scripts/check-contract-enums.mjs
+
+      # FINISH.md P5-20 / P5-9 -- the mobile tag-namespace gate USED to run here.
+      # The mobile release workflows triggered on the desktop tag namespace ('v*'
+      # and 'v*.*.*') and were harmless only because Actions reads the repository
+      # root and they sat under rigrun_mobile/. That accident expired at the
+      # mobile split (P5-9): rigrun_mobile/ is now its own repository, where those
+      # workflows ARE the root .github/ and the collision would be live.
+      #
+      # The gate was NOT deleted. check-mobile-tag-namespace.mjs moved with the
+      # tree to thornveil-ai/rigrun-mobile, adapted to the root layout and wired
+      # into that repository's flutter_tests.yml as the `tag_namespace` job. It
+      # has to live where the workflows live; enforcing it from here would have
+      # been a gate reading a directory that no longer exists.
+      #
+      # What remains this repository's job is the other half of the anchoring:
+      # /.github/workflows/release.yml below still triggers on 'v*', and 'v*' and
+      # 'mobile-v*' are disjoint only because tag globs anchor at the first
+      # character. Do not widen the desktop trigger to '*v*' or similar.
+
+      # FINISH.md P4-15. Fourteen first-party files have now been invisible to
+      # git — .github/scripts/ itself, six more gate scripts under
+      # rigrun-desktop/scripts/, 56 Go files across four packages including the
+      # whole of internal/orchestrator, an eslint baseline, and a mobile audit
+      # subsystem that an unanchored `audit/` rule deleted from the repository.
+      # Each was found by accident, by a different agent, weeks apart.
+      #
+      # This does NOT reason about .gitignore. It materialises the repository
+      # somewhere else, from git alone, and runs the build there. The header of
+      # check-fresh-clone.mjs argues why a rule-reading version of this gate
+      # would have missed four of the five originally-known cases.
+      #
+      # It also asserts LANE PARITY (P0-59): every command any workflow in this
+      # directory runs is either run inside the materialised tree too, or
+      # carries a written reason for why it is not. The gates lane is DERIVED
+      # from these very steps rather than kept as a second copy of them -- which
+      # is how check-tls-floor.mjs and check-nist-counts.mjs, both wired in
+      # above, went unrun by this gate for as long as they existed while it
+      # printed OK. And RULE 4 fails if a gate `npm run check` runs, or a
+      # tracked playwright*.config.ts, has no workflow at all.
+      #
+      # --tier=fast (every dependency-free gate above, re-run in the materialised
+      # tree, plus `go build ./...` and `go vet ./...`, no package installs) is
+      # about 40s on a runner. The full lane, which adds `go test ./...`, npm ci
+      # and the whole desktop build, runs nightly in
+      # .github/workflows/fresh-clone-nightly.yml and again in the release lane.
+      # It is deliberately off the PR path: it would roughly double this job for
+      # a defect class that is measured in weeks, not in hours.
+      - name: A fresh clone builds and passes its own gates
+        run: node .github/scripts/check-fresh-clone.mjs --from=head --tier=fast
+
+  # =============================================================================
+  # Go Tests (Full Coverage)
+  # =============================================================================
+  go-test:
+    name: Go Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: go-server/go.sum
+
+      - name: Download Go dependencies
+        working-directory: go-server
+        run: go mod download
+
+      - name: Go Build Check
+        working-directory: go-server
+        run: go build -v ./...
+
+      # -timeout is a PER-TEST-BINARY limit, not a budget for the whole
+      # ./... run, and its job is to turn a deadlocked test into a goroutine
+      # dump instead of letting it burn the job's 6-hour ceiling. It is a
+      # debuggability guard, not a performance gate.
+      #
+      # At 5m it had stopped doing that job and started failing on real work.
+      # internal/orchestrator shells out to a genuine go build / go test per
+      # gate test in a fresh t.TempDir(): zero time.Sleep and zero t.Parallel
+      # in the package, so the cost is real compilation, not padding. As gates
+      # were added it grew past the ceiling. Measured on a 9950X workstation:
+      #
+      #   go test -timeout 20m ./internal/orchestrator/
+      #     -> ok ... 357.548s   (6m04s wall)
+      #   go test -timeout 5m  ./internal/orchestrator/
+      #     -> panic: test timed out after 5m0s
+      #        FAIL ... 300.745s, exit 1
+      #
+      # 15m rather than a snug 7m, because GitHub runners are slower than
+      # this workstation and wildly uneven between each other: in run
+      # 30118237686, internal/server took 4.7s on ubuntu and 64.7s on macOS
+      # off the same commit. Re-deriving a ceiling from one local measurement
+      # is how 5m was arrived at in the first place. A deadlock is infinite,
+      # so 15m still catches one ~24x sooner than the job limit would, and it
+      # matches the value go-server/.github/workflows/release.yml already
+      # chose for its own suite.
+      #
+      # The ~6m runtime of internal/orchestrator is a separate, real problem
+      # (FINISH.md P5-13): it is the slowest package by an order of magnitude
+      # and will collide with any fixed ceiling eventually. Raising this
+      # number unblocks the lane; it does not make that package fast.
+      - name: Go Tests
+        working-directory: go-server
+        run: go test -v -timeout 15m ./...
+
+      - name: Go Vet
+        working-directory: go-server
+        run: go vet ./...
+
+  # =============================================================================
+  # Go Security Tests (Classification Routing - 100% Coverage Required)
+  # =============================================================================
+  go-security-tests:
+    name: Go Security Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: go-server/go.sum
+
+      # FINISH.md P3-2085. Nothing in this repository ran `gofmt -l` over the Go
+      # tree, so a formatting drift was only ever found by whoever happened to
+      # run it -- and one had been sitting at HEAD in internal/sandbox.
+      #
+      # This gate is line-ending-BLIND on purpose. The working tree is CRLF, so
+      # a bare `gofmt -l` names 934 of 1,295 files and the ~27 with a real
+      # defect are invisible inside that. Normalising first is what makes the
+      # number mean something. It runs here rather than in `go-test` because
+      # that job is a three-OS matrix and formatting is a property of the
+      # source, not of the platform reading it.
+      - name: Every Go file is gofmt-clean, line endings aside
+        run: node .github/scripts/check-gofmt.mjs
+
+      - name: Run Security-Critical Tests
+        working-directory: go-server
+        run: |
+          echo "=== SECURITY-CRITICAL TEST SUITE ==="
+          echo "Testing classification routing (NIST 800-53 AC-4 compliance)"
+          go test -v -timeout 5m ./internal/router/... -run "Classification|Adversarial|Paranoid"
+          echo ""
+          echo "Testing security lockout mechanisms"
+          go test -v -timeout 5m ./internal/security/... -run "Lockout|Integrity|Paranoid"
+          echo ""
+          echo "Testing audit HMAC key management (NIST 800-53 AU-9)"
+          go test -v -timeout 5m ./internal/security/audit/...
+
+      - name: Verify No Cloud Routing for Classified Data
+        working-directory: go-server
+        run: |
+          echo "=== VERIFYING CLASSIFICATION ENFORCEMENT ==="
+          # Run specific tests that verify classified data never routes to cloud
+          go test -v -timeout 2m ./internal/router/... -run "CUIForcesLocal|SecretForcesLocal|TopSecretForcesLocal|ConfidentialForcesLocal"
+
+  # =============================================================================
+  # Go Test Coverage
+  # =============================================================================
+  go-coverage:
+    name: Go Test Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: go-server/go.sum
+
+      - name: Run Tests with Coverage
+        working-directory: go-server
+        run: |
+          # This step carried no -timeout at all, so it silently inherited
+          # Go's implicit 10m default. With internal/orchestrator at ~6m
+          # before coverage instrumentation adds its own overhead, that
+          # default was the next thing due to break. State it explicitly
+          # rather than inherit a number nobody chose.
+          go test -coverprofile=coverage.out -covermode=atomic -timeout 20m ./...
+          go tool cover -func=coverage.out | tail -20
+
+      - name: Enforce overall coverage gate
+        working-directory: go-server
+        run: |
+          TOTAL=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
+          echo "Total coverage: ${TOTAL}%"
+
+          HARD_FAIL_THRESHOLD=30
+          WARN_THRESHOLD=70
+
+          # Hard-fail: coverage must not regress below floor
+          if (( $(echo "${TOTAL} < ${HARD_FAIL_THRESHOLD}" | bc -l) )); then
+            echo "::error::Coverage ${TOTAL}% is below hard-fail threshold of ${HARD_FAIL_THRESHOLD}%"
+            exit 1
+          fi
+
+          # Soft-warn: coverage has not yet reached target
+          if (( $(echo "${TOTAL} < ${WARN_THRESHOLD}" | bc -l) )); then
+            echo "::warning::Coverage ${TOTAL}% is below target of ${WARN_THRESHOLD}%. Current hard-fail threshold: ${HARD_FAIL_THRESHOLD}%."
+          else
+            echo "Coverage ${TOTAL}% meets or exceeds target of ${WARN_THRESHOLD}%."
+          fi
+
+      - name: Check Security Package Coverage
+        working-directory: go-server
+        run: |
+          echo "=== SECURITY PACKAGE COVERAGE ==="
+          go test -coverprofile=security_coverage.out -covermode=atomic ./internal/security/... ./internal/router/...
+          go tool cover -func=security_coverage.out | grep -E "^total:|router|security"
+
+          # Extract total coverage percentage
+          COVERAGE=$(go tool cover -func=security_coverage.out | grep "^total:" | awk '{print $3}' | tr -d '%')
+          echo "Security package coverage: ${COVERAGE}%"
+
+          # Warn if coverage is below 70%
+          if (( $(echo "$COVERAGE < 70" | bc -l) )); then
+            echo "::warning::Security package coverage is below 70%"
+          fi
+
+      - name: Upload coverage profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage-profile
+          path: go-server/coverage.out
+          retention-days: 14
+
+  # =============================================================================
+  # Race Detection Tests (Concurrency Safety)
+  # =============================================================================
+  race-detection:
+    name: Race Detection
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # -------------------------------------------------------------------------
+      # Go Race Detection
+      # -------------------------------------------------------------------------
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: go-server/go.sum
+
+      - name: Go race detection tests
+        working-directory: go-server
+        run: |
+          echo "Running Go tests with race detector..."
+          # This lane was ALREADY hitting the ceiling and nobody saw it: run
+          # 30118237686 contains "panic: test timed out after 5m0s"
+          # (TestEncryption_KeyDerivationDeterministic, 4m23s under -race)
+          # and continue-on-error below still reported the job as a success.
+          # -race costs 2-10x, so this ceiling sits above the go-test one.
+          go test -race -v -timeout 20m ./internal/...
+        continue-on-error: true  # pre-existing races in config pkg tracked separately
+
+  # =============================================================================
+  # FIPS / BoringCrypto build lane (SC-13)
+  #
+  # This lane ACTUALLY RUNS (unlike the dead one that lived in the gitignored
+  # go-server/.github/). It proves the server compiles under GOEXPERIMENT=
+  # boringcrypto and — the load-bearing assertion — that the resulting binary
+  # actually links BoringCrypto symbols. If this passes, "a FIPS-capable build
+  # lane exists and works" is a claim backed by CI, not by a build file nobody
+  # runs. Default release binaries remain non-Boring; this is the opt-in lane.
+  # =============================================================================
+  fips-build:
+    name: FIPS / BoringCrypto Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: go-server/go.sum
+
+      - name: Build with BoringCrypto
+        working-directory: go-server
+        env:
+          GOEXPERIMENT: boringcrypto
+          CGO_ENABLED: '1'
+        run: go build -o rigrun-server-fips ./cmd/serve
+
+      - name: Assert BoringCrypto is actually linked
+        working-directory: go-server
+        run: |
+          echo "Checking for BoringCrypto symbols in the FIPS binary..."
+          n=$(go tool nm rigrun-server-fips | grep -c -i _Cfunc__goboringcrypto_ || true)
+          echo "BoringCrypto cgo symbols: $n"
+          if [ "$n" -eq 0 ]; then
+            echo "::error::FIPS build produced NO BoringCrypto symbols — the lane is not actually FIPS-capable"
+            exit 1
+          fi
+          echo "FIPS build verified: BoringCrypto is linked."
+
+      - name: FIPS runtime self-check
+        working-directory: go-server
+        env:
+          GOEXPERIMENT: boringcrypto
+          CGO_ENABLED: '1'
+        # No '|| echo' swallow: a real TestFIPS failure MUST fail the build.
+        # If no FIPS-tagged tests match, 'go test -run' exits 0 on its own and
+        # the symbol-count step above remains the gate.
+        run: go test -run TestFIPS -count=1 ./internal/security/...
+
+  # =============================================================================
+  # AU-9 audit global-logger regression
+  # Runs the protected-global-logger install/concurrency regression on its own
+  # so a failure is visible as a named job, not buried in the security package.
+  # =============================================================================
+  audit-coverage:
+    name: AU-9 Audit Logger
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: go-server/go.sum
+      - name: Audit global-logger + per-line signature regression
+        working-directory: go-server
+        run: go test -run 'TestSetGlobalAuditLogger|TestGlobalAuditLogger|TestAuditLineSignatures' -count=1 -v ./internal/security/
+
+  # =============================================================================
+  # Desktop Frontend (FINISH.md P4-4, P4-5)
+  #
+  # The desktop app had NO lane here at all. There is a full frontend workflow
+  # at rigrun-desktop/.github/workflows/ci.yml and it has never run once:
+  # .gitignore line 283 excludes `rigrun-desktop/.github/` because only the root
+  # .github/ is live in a monorepo — the same trap the FIPS lane above documents
+  # for go-server/.github/. So lint, typecheck and 599 vitest tests were CI-
+  # invisible, and the dead file marked lint `continue-on-error: true` anyway.
+  #
+  # That is the mechanism behind P4-4. `react-hooks/rules-of-hooks` was
+  # installed the whole time, reported four real violations in CitationLink.tsx,
+  # and nothing ever executed it — while a hooks-order violation crashed the
+  # running app and `tsc` plus the whole test suite stayed green.
+  #
+  # Every step below blocks. There is no continue-on-error in this job.
+  # =============================================================================
+  desktop-frontend:
+    name: Desktop Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rigrun-desktop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: rigrun-desktop/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      # P4-5. Placed FIRST because it is the cheapest gate (about a second) and
+      # it catches this repo's most-produced defect: complete, typed, tested
+      # code that no product entry point can reach. Sixty-four desktop
+      # components, an MFA verifier the login path never called, a ClamAV client
+      # nothing constructed — all of it passed lint, typecheck and tests.
+      - name: Orphan check (no module without a way in)
+        run: npm run orphans
+
+      # FINISH.md GATE-ZEROCALLER / P3-159 / P3-199 / P3-186. The same question
+      # as the orphan check, one level below the module: orphan-check asks
+      # whether a FILE can be reached and is green over 465 of them, and it did
+      # not catch one item on the list this gate exists for -- TruncateForContext,
+      # CodeModeController, loadArtifacts, initSecureStorage, SelectModel,
+      # onShareConversation, SynthesisPrompt, ChatStore.DeleteConversation --
+      # because every one of them lives INSIDE a module the product does reach.
+      #
+      # It reads ../go-server as well as the desktop tree, which is why it sits
+      # in this job rather than the backend one: the defect it names spans the
+      # two halves and neither half can see it alone. RULES 1-3 fail the build;
+      # RULES 4-6 print counts and do not. The script's own header states what
+      # it does NOT cover, which is the part worth reading before trusting it.
+      - name: Wiring gate (no declaration without a consumer)
+        run: npm run wiring:gate
+
+      # WAVE 65C. The seven steps added to this job below were found by
+      # check-fresh-clone.mjs RULE 4: each is a gate `npm run check` runs and
+      # NO workflow ran. They are kept in check.mjs's own order, because that
+      # order is an argument -- each gate sits beside the one asking the
+      # nearest question.
+      #
+      # P3-307. The same question as wiring-gate one step further in: that gate
+      # proves a field the server reports is READ somewhere, this proves no
+      # shipped code RE-DERIVES one instead. It is what found the last
+      # `parsed.port = '8096'` in the main process.
+      - name: Address gate (no server-reported address recomputed by the client)
+        run: npm run address:gate
+
+      # P0-920. The rest of the URL: a query parameter the client SENDS that
+      # the Go handler for that route never READS. `listAllConversationIds`
+      # sent `?cursor=` to a handler reading `after`, so "Export all data" and
+      # "Delete all conversations" both ran on page one, five hundred times,
+      # and reported success. An unread parameter is silence on both sides of
+      # the wire, so the assertion has to be cross-module against the Go
+      # handler -- which is why it lives in this job and not the backend one.
+      - name: Paging contract gate (no query parameter the handler ignores)
+        run: npm run paging:gate
+
+      # P0-59. These two ran in NO automated lane. Both are gates
+      # `npm run check` executes and both were reachable only by a human
+      # remembering to type it -- which check.mjs's own header records the
+      # outcome of: people stopped typing it, and the rule that would have
+      # caught the hooks crash sat in the config unexecuted for months.
+      #
+      #   spec:gate  P4-13/P4-10/P3-19. Every spec file is collected by EXACTLY
+      #              one runner, and every testid locator has markup behind it.
+      #              It found 1,377 lines of Playwright-syntax specs that no
+      #              runner collected, and four specs the default config was
+      #              running under a config that cannot satisfy them.
+      #   i18n:gate  a hardcoded user-facing string, or a t() key that resolves
+      #              to nothing. 1,751 keys across five locales depend on it.
+      #
+      # Both are seconds and need no browsers: spec-gate asks `vitest list` and
+      # `playwright test --list`, neither of which launches one.
+      - name: Spec gate (one runner per spec, no locator without markup)
+        run: npm run spec:gate
+
+      # P0-261. The sibling of the rule above, and the harder half: a spec CAN
+      # be collected by exactly one runner, have markup behind every locator,
+      # and still be unable to fail. feature-settings.spec.ts was all twelve
+      # tests inside `if (opened) { ... }` with `opened` permanently false, and
+      # fifteen more across five specs asserted the body of a fetch the SPEC had
+      # mocked. All 27 were green throughout.
+      #
+      # Exit 2 is "could not check" and is a defect in the gate, not a verdict
+      # on the tests -- its own first run exited 2 because template-literal test
+      # titles made a whole spec file invisible to its extractor.
+      - name: Spec conditional gate (no test that cannot fail)
+        run: npm run spec:conditional-gate
+
+      # P0-156. The third question about a Playwright config, after "which
+      # specs does it collect" and "can they fail": what is its dev server
+      # allowed to REACH. The default config used to proxy to :8787, so a
+      # Download click in any spec posted a permanent record into the
+      # developer's own tamper-evident audit chain. A warning in a header was
+      # never going to hold, because the default config is the obvious home for
+      # a new spec.
+      - name: e2e write gate (no harness dev server pointed at a real backend)
+        run: npm run e2e:write-gate
+
+      # P0-1632. Sibling of the step above: that one stops a harness WRITING
+      # into the owner's backend, this one stops a harness CONFIGURING the
+      # product it is measuring. The packaged smoke harness set
+      # RIGRUN_SERVER_URL for isolation; the app read it as a setting, seeded
+      # backend_url and marked onboarding complete, so every packaged run in
+      # this project's history skipped first-run.
+      - name: Harness config gate (no harness setting a user decision)
+        run: npm run harness-config:gate
+
+      - name: i18n gate (no hardcoded strings, no unresolved keys)
+        run: npm run i18n:gate
+
+      # P4-4. Blocking, against a recorded baseline of the 85 pre-existing
+      # errors. New errors fail; `react-hooks/rules-of-hooks` fails at any
+      # count, baseline or not, because a conditional hook is a crash.
+      - name: Lint gate (no new errors, no crash-class rules)
+        run: npm run lint:gate
+
+      # P0-49. Named as its own step rather than left to the unit-test lane,
+      # because of what it guards: an unearned accreditation claim in a shipped
+      # screen. That class has now been corrected at SEVEN sites across three
+      # waves -- "IL5-compliant" in two login screens, onboarding and the
+      # OpenAPI description; "FIPS 140-2 validated" in a mobile dashboard and a
+      # desktop settings tab; and "IL5-grade security, built to meet Impact
+      # Level 5 compliance standards" in the demo script, which this gate is
+      # what found. A failure here should read as a compliance failure in the
+      # log, not as one more red test.
+      # FINISH.md P0-600 / P0-45 / P0-55 / P5-3. THE SECRET GATE.
+      #
+      # Deliberately TWO steps. The self-test is the adversarial fixture and it
+      # runs first, on its own, because a scanner that has gone blind reports a
+      # clean repository in exactly the same words as a clean one. Thirteen
+      # rules are re-proved against twenty-six fixtures -- in BOTH directions,
+      # so the run also fails if the classifier starts calling this repo's own
+      # counting-pattern fuzz fixtures real credentials. A gate that is usually
+      # red is one people learn to ignore (P3-215).
+      #
+      # Exit 2 means the gate could not check. That is a defect in the GATE.
+      #
+      # SCOPE, so a green tick is not read as more than it is: this step's
+      # subject is the WORKING TREE. It says nothing about git history, and
+      # nothing at all about refs/pull/*, which GitHub serves on a public
+      # repository and which cannot be rewritten after the fact. The
+      # history subject is `npm run secret:history` and it REFUSES to run on
+      # the shallow clone actions/checkout gives you by default -- see the
+      # gate's shallow guard. Both of those are publication-checklist items.
+      - name: Secret gate self-test (the adversarial fixture)
+        run: npm run secret:selftest
+
+      - name: Secret gate (no credential-shaped value in the working tree)
+        run: npm run secret:gate
+
+      # FINISH.md P0-1751 / P3-1971. Sibling of the secret gate above and the
+      # same question one layer down: that one asks what a published file SAYS,
+      # this one asks what it actually CONTAINS. Wave 63 shipped two literal NUL
+      # bytes in a .ts file and a literal U+202E inside the test FOR U+202E --
+      # all runtime-identical, so every other step in this job stayed green.
+      #
+      # It self-tests before it reports (7 classes, 9 plants, a clean control,
+      # and both directions of the marker), and exits 2 rather than 1 when it
+      # could not check.
+      - name: Byte gate (no invisible character or reserved device name in source)
+        run: npm run byte:gate
+
+      - name: Accreditation claim gate (no unearned IL5/FIPS/NIST claims in UI)
+        run: npm run claims:gate
+
+      # P0-440. Directly after 'claims' because it is the same shape of defect
+      # aimed at the other kind of sentence: claims-gate catches a string that
+      # says something FALSE about RigRun, this one catches a string that hands
+      # the reader a JOB -- go to a terminal, edit a file, visit a website,
+      # install another app. Both read as helpfulness in review and neither
+      # makes anything fail to compile. Its subject is wider than every other
+      # gate in this job: the Go server and electron/ are both in it.
+      - name: Homework gate (no user-facing string sending the reader elsewhere)
+        run: npm run homework:gate
+
+      # P0-660. The same shape as the step above, aimed at the documents rather
+      # than the UI. claims-gate catches a string asserting an ACCREDITATION,
+      # which is detectable from vocabulary; this one catches README.md,
+      # CONTRIBUTING.md, SECURITY.md, CLA.md and docs/compliance/CAPABILITY-SHEET.md
+      # describing a CAPABILITY the launch ledger does not record as PROVEN,
+      # which is not detectable from vocabulary at all -- so it holds a declared
+      # mapping from published sentence to capability row, with the argument for
+      # each mapping beside it.
+      #
+      # The selftest runs FIRST and as its own command. It is the adversarial
+      # fixture, and its headline assertion is that the ledger parser refuses a
+      # wave-delta table: a parser that reads column 2 of any pipe row takes a
+      # delta row's BEFORE verdict as current and fails on capabilities that
+      # were fixed waves ago. Running it here means the gate has to prove it can
+      # still see its own cases before it is allowed to report a clean.
+      - name: Public-claims gate self-test (the adversarial fixture)
+        run: npm run public-claims:selftest
+
+      - name: Public-claims gate (no public document overstates a capability)
+        run: npm run public-claims:gate
+
+      # P3-308. There were TWO contrast checks and CI ran neither of them here.
+      # design-token-contrast.test.ts did the cross-product properly over the
+      # shipped palette and was buried inside "Unit tests"; scripts/
+      # validate-contrast.js checked nine hand-typed pairs out of 26 tokens,
+      # over design-system/tokens.json, which nothing ships -- and its only
+      # caller was rigrun-desktop/.github/workflows/design-system.yml, which
+      # .gitignore:339 excludes, so it had never run at all. Both now derive
+      # their pairs from one module, scripts/design-token-roles.mjs, and this
+      # step runs the CLI face of it by name so an accessibility regression is
+      # a named failure in the log rather than one line inside a 600-test
+      # suite. 240 pairs, 10 text x 12 surface x 2 themes, and the number it
+      # prints is the number it ran.
+      - name: Contrast gate (WCAG AA over the shipped colour tokens)
+        run: npm run contrast:gate
+
+      - name: Typecheck (Next.js / React)
+        run: npx tsc --noEmit
+
+      - name: Typecheck (Electron main/preload)
+        run: npx tsc -p electron/tsconfig.json --noEmit
+
+      # P3-301. The third TypeScript project, and until this line the only one
+      # CI never ran. The "typecheck" npm script has listed all three since
+      # P3-155 -- but nothing in CI invokes that script, so the electron test
+      # project was checked only by a command a developer runs by hand. It sat
+      # at 17 errors across three files while the tree read green, which is
+      # what a compile target nobody runs always does: it drifts, and the drift
+      # is invisible precisely because it is not gated.
+      #
+      # These are the type DOUBLES for the main process -- the files that mock
+      # the electron module, stand in for electron-updater, and assert what the
+      # packaged app ships (ship-build-excludes-tests.test.ts among them).
+      # Gating the ship build while leaving the tests that guard it unchecked
+      # is the wrong half to gate.
+      - name: Typecheck (Electron main-process tests)
+        run: npx tsc -p electron/tsconfig.tests.json --noEmit
+
+      # P1-42. The generated OpenAPI types are checked in and re-exported by
+      # @rigrun/shared, and nobody ran the generator: the committed file was 642
+      # diff-lines behind its own source spec, missing /v1/routing/explain and
+      # the entire /v1/skills family. Run on its own and before the suite so a
+      # stale file is named in the log rather than buried in it. The assertion
+      # is the same one "Unit tests" runs, not a second implementation.
+      - name: API types are regenerated from openapi.yaml
+        run: npx vitest run packages/shared/src/__tests__/api-types-generated.test.ts
+
+      # P0-228. Here rather than only in vitest because a vitest test has two
+      # outcomes and this gate has three: "the walk did not close its
+      # accounting" is exit 2, not a failing mock. The rules are data in
+      # scripts/lib/mock-policy.mjs, which the vitest driver also calls -- two
+      # entry points, one implementation.
+      - name: Mock policy gate (no test double hand-listing a growing module)
+        run: node scripts/mock-policy-gate.mjs
+
+      # Terminators only: a changed file with mixed line endings, or a new
+      # text file born CRLF against `eol=lf`. A fresh checkout has no edits,
+      # so here the step mainly proves the gate still runs and can still
+      # read `.gitattributes`; its working use is before a commit.
+      - name: Line-ending gate (no mixed or accidental terminators)
+        run: node scripts/eol-gate.mjs
+
+      # WAVE 70D. The ratchet gate landed at wave 69 wired into
+      # `npm run check` and into NO workflow, which check-fresh-clone RULE 4
+      # reported as its only failure at HEAD: "a gate a person has to remember
+      # to type is not automated". That is the [[P3-2903]] shape exactly -- an
+      # instrument that exists, is wired to the thing only its authors run, and
+      # is therefore absent on the one path that runs without being chosen.
+      # Ceilings live in scripts/ratchet-ceilings.json and every raise carries
+      # its reason in `_raises`; this step is what makes a silent raise
+      # impossible rather than merely discouraged.
+      - name: Ratchet gate (no counted defect class grows)
+        run: node scripts/ratchet-gate.mjs
+
+      # WAVE 71E, FINISH.md [[P0-3181]] item 7. THE SAME CLASS, ONE FIX LATER.
+      #
+      # `tsconfig-coverage-gate.mjs` was written during wave 70's close, wired
+      # into `npm run check` and into no workflow -- so `check-fresh-clone`
+      # RULE 4 went red again within the hour, on a NEW gate, while the comment
+      # directly above was still describing the last instance. A class closed
+      # for one instance is not closed, and the durable form of the fix is this
+      # step: a gate a person has to remember to type is not automated.
+      - name: tsconfig coverage gate (every source tree is inside a tsconfig)
+        run: node scripts/tsconfig-coverage-gate.mjs
+
+      # P0-362, the general instrument P0-360 and P0-361 owed. Both were
+      # invisible to the entire test suite AND to five packaged waves, because
+      # the class needs a SLOW REAL DEPENDENCY to appear -- a mocked backend
+      # returns in milliseconds and passes identically with the bug and without
+      # it. So this one is not behavioural: it reads the Go
+      # `context.WithTimeout` behind each route and fails a client call site
+      # that inherited the 30-second transport default against it.
+      - name: Long-call gate (no client deadline shorter than the server budget)
+        run: npm run long-call:gate
+
+      # P0-2120. THE GATE REGISTRY, AND WHY IT IS IN CI RATHER THAN ONLY LOCAL.
+      #
+      # This repository has two gate registries: scripts/check.mjs (what a wave
+      # close runs) and this file (fourteen more, under .github/scripts/). Until
+      # wave 64 nothing compared them. What repo-gates.mjs adds HERE that the
+      # individual steps above cannot is its ORPHAN check: a
+      # .github/scripts/check-*.mjs that no workflow invokes at all is exit 1.
+      # check-publication-readiness.mjs was exactly that -- a gate about making
+      # this repository public, found red on the eve of making it public,
+      # called by nothing. The steps in this job can only police the gates
+      # somebody remembered to add to it; this one polices the ones nobody did.
+      #
+      # It derives its registry from .github/workflows/*.yml every run, so it
+      # holds no third hand list to forget.
+      - name: Repo gates (every .github/scripts gate is wired to a workflow, none orphaned)
+        run: node scripts/repo-gates.mjs --orphans-only
+
+      # Build before Unit tests so prebuild stages public/pdfjs/* (checked by
+      # p0-271-a-pdf-is-rendered-not-refused.test.ts) and matches
+      # check-fresh-clone.mjs's desktop lane order.
+      - name: Build Next.js production bundle
+        run: npm run build
+
+      # P0-2520 real-server Vitest suites spawn resources/backend/rigrun-server
+      # to test crash/restart readiness and session re-establishment against a
+      # live backend binary.
+      - name: Setup Go (for real-server integration tests)
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: go-server/go.sum
+
+      - name: Build Go backend binary (for real-server integration tests)
+        working-directory: go-server
+        run: go build -o ../rigrun-desktop/resources/backend/rigrun-server ./cmd/serve/
+
+      - name: Unit tests
+        run: npm run test
+
+  # =============================================================================
+  # CI Status Summary (Required for Branch Protection)
+  # =============================================================================
+  ci-status:
+    name: CI Status
+    runs-on: ubuntu-latest
+    needs:
+      [packaging, go-test, go-security-tests, go-coverage, race-detection, fips-build, audit-coverage,
+       desktop-frontend]
+    if: always()
+    steps:
+      - name: Check CI Status
+        run: |
+          echo "=== CI STATUS SUMMARY ==="
+          echo "Packaging + versions: ${{ needs.packaging.result }}"
+          echo "Go Tests: ${{ needs.go-test.result }}"
+          echo "Go Security Tests: ${{ needs.go-security-tests.result }}"
+          echo "Go Coverage: ${{ needs.go-coverage.result }}"
+          echo "Race Detection: ${{ needs.race-detection.result }}"
+          echo "FIPS Build: ${{ needs.fips-build.result }}"
+          echo "Audit Coverage: ${{ needs.audit-coverage.result }}"
+          echo "Desktop Frontend: ${{ needs.desktop-frontend.result }}"
+
+          # Gate on ubuntu Go tests, security/coverage, the FIPS lane, the AU-9
+          # coverage smoke test, and the desktop frontend. Windows-specific
+          # failures (PDF toolchain) and race detection (pre-existing config
+          # races) are tracked separately and do not block merges.
+          #
+          # desktop-frontend is in this list and not in a "tracked separately"
+          # note, deliberately. FINISH.md P4-4: the frontend's only previous CI
+          # lane was a gitignored file that never ran, and the one lint step it
+          # did contain was continue-on-error. A gate that cannot fail a merge
+          # is not a gate — that is the entire finding.
+          if [[ "${{ needs.packaging.result }}" != "success" ]] || \
+             [[ "${{ needs.go-test.result }}" != "success" ]] || \
+             [[ "${{ needs.go-security-tests.result }}" != "success" ]] || \
+             [[ "${{ needs.go-coverage.result }}" != "success" ]] || \
+             [[ "${{ needs.fips-build.result }}" != "success" ]] || \
+             [[ "${{ needs.audit-coverage.result }}" != "success" ]] || \
+             [[ "${{ needs.desktop-frontend.result }}" != "success" ]]; then
+            echo "::error::One or more required CI jobs failed"
+            exit 1
+          fi
+
+          echo "All required CI jobs passed!"

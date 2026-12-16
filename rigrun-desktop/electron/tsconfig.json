@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "lib": ["ES2022"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "outDir": "../dist-electron",
+    "rootDir": ".",
+    "resolveJsonModule": true,
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": ["./**/*.ts"],
+  // FINISH.md P3-155. This is the SHIP build: `npm run build:electron` runs it,
+  // electron-builder packages `dist-electron/**/*`, so anything tsc emits here
+  // is inside the installer a stranger downloads.
+  //
+  // Before this exclusion it emitted seventeen compiled test files —
+  // 161,505 of dist-electron's 419,326 bytes — into the packaged main process.
+  // Size is the least of it. Those files are test DOUBLES: cert-pinning.test.js
+  // alone carries a `vi.mock('electron', ...)` whose whole purpose is to make a
+  // security check answer conveniently, and there were 144 mock/stub call sites
+  // across the seventeen.
+  //
+  // Excluding them here removes them from TYPE CHECKING as well as from emit,
+  // which would be a silent loss of coverage — so electron/tsconfig.tests.json
+  // exists to check them with noEmit, and `npm run typecheck` runs both.
+  // electron/main/__tests__/ship-build-excludes-tests.test.ts asserts the
+  // compilation INPUT of this file, not this file's text, so deleting the line
+  // below fails the suite rather than quietly re-shipping the doubles.
+  "exclude": ["node_modules", "**/__tests__/**"]
+}

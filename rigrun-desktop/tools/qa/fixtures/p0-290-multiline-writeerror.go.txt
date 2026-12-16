@@ -1,0 +1,59 @@
+// FINISH.md P0-290 — the Go fixture for the i18n gate's call detectors.
+//
+// A `.go.txt`, not a `.go`: it must not compile, must not be walked by
+// i18n-gate's own census, and must not be counted in the ceiling. Its only
+// reader is tools/qa/__tests__/p0-290-the-go-detector-reads-whole-calls.test.ts.
+//
+// Every shape below is taken from the real tree. The old line-scoped detector
+// saw ONLY the first one.
+
+package server
+
+func shapes(s *Server, w http.ResponseWriter, r *http.Request, err error) {
+	// 1. SAME LINE. The only shape the old detector could see.
+	s.writeError(w, http.StatusBadRequest, "the request body was not valid JSON")
+
+	// 2. WRAPPED. Go's formatter puts a long message on its own line, so the
+	// longest and most user-facing text in the tree was exactly what the
+	// line-scoped rule could not see. This is P0-260's entropy refusal verbatim.
+	s.writeError(w, http.StatusServiceUnavailable,
+		"the system entropy source failed, so no conversation identifier could be minted; nothing was imported")
+
+	// 3. CONCATENATED ACROSS LINES. ONE message in three fragments. Counting
+	// fragments would report this as three sentences and inflate the total for
+	// a reason that has nothing to do with the surface.
+	s.writeError(w, http.StatusUnprocessableEntity,
+		"no parseable source files under "+idx.Root()+
+			" (set "+index.EnvRoot+" or pass ?root=<path>)")
+
+	// 4. WRAPPED WITH A NESTED CALL. The argument is the whole fmt.Sprintf,
+	// and a scanner that stops at the first `)` would end the call here.
+	s.writeError(w, http.StatusForbidden, fmt.Sprintf(
+		"Cloud transcription is unavailable for %s content: the recording would be uploaded to an external provider.",
+		classification.String()))
+
+	// 5. TWO ARGUMENTS, TWO MESSAGES. A title and a detail are two things a
+	// user reads, so argument grouping must not collapse them.
+	httputil.WriteError(w, r, http.StatusInternalServerError,
+		"The build could not be started",
+		"The server could not generate a secure identifier for it.")
+
+	// 6. A PARENTHESIS INSIDE A STRING. `")"` must not close the call.
+	s.writeError(w, http.StatusBadRequest,
+		"the closing bracket ) is missing from the filter expression")
+
+	// 7. NOT A MESSAGE. A route, a URN and a one-word token are not sentences,
+	// and http.Error's status argument is not text.
+	http.Error(w, "/v1/chat/completions", http.StatusNotFound)
+	s.writeError(w, http.StatusTeapot, "urn:rigrun:error:server:entropy")
+
+	// 8. NOT A CALL. A declaration is not a call site, and the parameter list
+	// must never be read as an argument list.
+	_ = err
+}
+
+func (s *Server) writeError(w http.ResponseWriter, status int, message string) {
+	// A comment mentioning s.writeError(w, 500, "this is prose, not a call")
+	// must not be counted either.
+	_ = message
+}

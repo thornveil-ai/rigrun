@@ -1,0 +1,20 @@
+{
+  "coreLanguages": [
+    "javascript", "typescript", "python", "go", "rust",
+    "bash", "json", "yaml", "toml", "sql",
+    "html", "css", "markdown", "diff"
+  ],
+  "supportedEncodings": ["cl100k_base", "o200k_base"],
+  "retryConfig": {
+    "maxRetries": 3,
+    "baseDelayMs": 1000,
+    "maxDelayMs": 30000,
+    "jitterFactor": 0.2,
+    "retryableStatuses": [408, 429, 500, 502, 503, 504]
+  },
+  "pbkdf2Iterations": 600000,
+  "aesKeyBits": 256,
+  "aesIvBytes": 12,
+  "aesTagBytes": 16,
+  "pbkdf2SaltBytes": 32
+}

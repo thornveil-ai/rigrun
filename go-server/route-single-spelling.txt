@@ -1,0 +1,189 @@
+# route-single-spelling.txt -- FINISH.md P0-259
+#
+# Every route in this repo that is deliberately mounted at ONE prefix only.
+#
+# Server.route / Server.routeHandler (internal/server/server.go) mount a route
+# at both "/v1/..." and "/api/v1/...". Server.router.HandleFunc and a bare
+# mux.HandleFunc mount exactly one. Neither is wrong -- but until now nothing
+# recorded which routes had made that choice on purpose, and that is how
+# /api/v1/audio/transcribe and /api/v1/files/{id}/text shipped as 404s that
+# looked registered.
+#
+# internal/server/route_spelling_contract_test.go enforces this file in both
+# directions:
+#
+#   - a route mounted at one prefix and NOT listed here fails the build;
+#   - a line here that is no longer single-spelled (or no longer registered)
+#     fails the build too, so the file cannot rot into a place where a real
+#     violation hides.
+#
+# ADDING A LINE IS A DECISION, NOT A FIX. Before adding one, check whether the
+# route wanted s.route and got s.router.HandleFunc out of habit -- that is the
+# common case, and it costs nothing to correct while the route is new.
+#
+# WHICH DIRECTION MATTERS. The desktop's apiFetch defaults to the /api/v1 base
+# (rigrun-desktop; see client_route_contract_test.go's apiFetchPrefix). So:
+#
+#   /api/v1-only   reachable by a default client call. A real choice, listed
+#                  here for the record.
+#   /v1-only       NOT reachable by a default client call. Every line in that
+#                  section is a latent 404 waiting for the first client call
+#                  that does not override the base.
+#
+# ------------------------------------------------------------------------
+# THE DEFECT THIS SECTION USED TO RECORD IS FIXED -- P0-289, Wave 49B.
+#
+# Eight entries used to sit here: GET/PUT/DELETE and regenerate, at
+# /v1/.../{msg_id} and /api/v1/.../{msgId}. They were not two spellings of one
+# route. They differed in the WILDCARD NAME, three of the four pairs pointed at
+# DIFFERENT HANDLERS over DIFFERENT ON-DISK STORES, and this file said they
+# "cannot be merged by switching to s.route -- ServeMux would panic at start-up
+# on the conflicting patterns."
+#
+# THAT WAS TRUE ONLY WHILE BOTH SETS EXISTED. Measured through the real mux with
+# both stores wired as cmd/serve wires them, the /v1 set answered 404 for every
+# conversation in the product -- it read internal/storage under
+# ~/.rigrun/conversations while every other route on the prefix reads the chat
+# store -- and the "shared" regenerate handler answered 404 on its /v1 spelling
+# too, because it reads r.PathValue("msgId") under a {msg_id} pattern. Deleting
+# the dead set removed the conflict, and s.route now mounts both spellings of
+# one handler each. TestRoutePathValuesMatchTheirPattern is the general gate.
+#
+# THE LESSON FOR THIS FILE: a declared exception is not a settled one. Eight
+# entries here described a live 404 as a considered design decision for a whole
+# wave, and every gate agreed with them -- correctly. The routes really WERE
+# single-spelled; what nothing checked was whether the half that existed worked.
+#
+# The stale-declaration arm of TestEveryRouteGetsBothSpellingsOrIsDeclaredSingle
+# already makes this file shrink on its own once a route is converted or
+# deleted, so it cannot go on describing a world that has moved. (49B wrote a
+# second copy of that check before noticing the first, which is the
+# one-behaviour-two-implementations shape this wave is closing; it was deleted
+# rather than kept.) What no gate can do is tell a live route from a dead one,
+# which is what TestRoutePathValuesMatchTheirPattern and the probe runs in
+# p0_276_archive_can_unarchive_test.go are for.
+# ------------------------------------------------------------------------
+#
+# COUNTS WHEN THIS FILE WAS WRITTEN (Wave 48A): 395 registered patterns, 266
+# with both spellings, 61 mounted only at /v1, 52 only at /api/v1, 16 outside
+# the versioned scheme entirely and therefore not in this contract.
+#
+# AFTER Wave 49B: 113 declarations -> 92, and the /v1-only section is 61 -> 48.
+# Eight came out because the routes they described stopped existing (P0-289).
+# Thirteen more came out because they were CONVERTED (P0-288): the whole
+# internal/server/fileapi package now registers both prefixes the way
+# projects/service.go does -- it was nine /v1-only routes and one of them,
+# GET /v1/files/{id}/text, is the route P0-259 caught 404ing in production --
+# plus four conversation routes moved to s.route.
+#
+# None of it came from raising the cap. The cure is shrinking this file.
+
+# ========================================================================
+# MOUNTED ONLY AT /v1 -- NOT reachable by a default apiFetch call.
+#
+# These are the dangerous direction. Each one is declared, not endorsed: the
+# openapi contract and the client contract both pass today because no client
+# calls them under /api/v1, and the moment one does, the client gate catches it.
+# Converting a block of these to s.route is cheap follow-on work.
+# ========================================================================
+DELETE /v1/admin/sessions/{id}
+DELETE /v1/memory/{id}
+DELETE /v1/sandbox/{id}
+DELETE /v1/test/lock-model
+GET /v1/admin/config
+GET /v1/admin/security/audit
+GET /v1/admin/security/compliance
+GET /v1/admin/security/lockout/{username}
+GET /v1/admin/security/pki
+GET /v1/admin/sessions
+GET /v1/admin/sessions/{id}
+GET /v1/admin/updates
+GET /v1/admin/version
+GET /v1/auth/.well-known/jwks.json
+GET /v1/code/extract
+GET /v1/desktop/config
+GET /v1/memory
+GET /v1/models
+GET /v1/research/sessions
+GET /v1/research/sessions/{id}
+GET /v1/sandbox/{id}/files
+GET /v1/sandbox/{id}/files/{name...}
+GET /v1/version
+POST /v1/admin/config/reset
+POST /v1/admin/security/classify
+POST /v1/chat/confidence
+POST /v1/code/detect-language
+POST /v1/codegen/execute
+POST /v1/config/cloud-key
+POST /v1/sandbox
+POST /v1/sandbox/{id}/exec
+POST /v1/sandbox/{id}/exec/stream
+POST /v1/sandbox/{id}/upload
+POST /v1/templates/{id}/use
+POST /v1/test/lock-model
+POST /v1/tokens/count
+PUT /v1/admin/config
+
+# ========================================================================
+# MOUNTED ONLY AT /api/v1 -- reachable by a default apiFetch call.
+#
+# internal/server/elite, authapi and routingapi register their own /api/v1
+# paths directly with mux.HandleFunc rather than going through s.route, so they
+# never acquire a /v1 twin. That is consistent within each package and the
+# client reaches all of them; it is listed so the choice is on the record.
+#
+# P0-1380 removed GET /api/v1/auth/apikeys/{id} from this list. It was single-
+# spelled for a reason nobody would have chosen: the /v1 prefix had its own
+# list, create and revoke handlers -- a SECOND implementation of the API-key
+# resource that disagreed with this one about authentication -- and no get at
+# all. Collapsing the two families onto one handler gave the /v1 prefix the
+# missing route, so the single spelling stopped being true.
+# ========================================================================
+DELETE /api/v1/auth/mfa
+DELETE /api/v1/auth/sessions/{id}
+GET /api/v1/auth/mfa/backup-codes
+GET /api/v1/auth/oauth/providers
+GET /api/v1/auth/sessions
+GET /api/v1/auth/sessions/{id}
+GET /api/v1/conversations/{id}/branches
+GET /api/v1/elite/dataset/preview
+GET /api/v1/elite/dataset/status
+GET /api/v1/elite/eval/results
+GET /api/v1/elite/feedback
+GET /api/v1/elite/feedback/stats
+GET /api/v1/elite/feedback/trainable
+GET /api/v1/elite/mode
+GET /api/v1/elite/models
+GET /api/v1/elite/reward/scores
+GET /api/v1/elite/training/history
+GET /api/v1/elite/training/modes
+GET /api/v1/elite/training/status
+GET /api/v1/elite/vram
+GET /api/v1/health
+GET /api/v1/streaming/metrics
+POST /api/v1/auth/mfa/backup-codes
+POST /api/v1/auth/oauth/authorize
+POST /api/v1/auth/oauth/callback
+POST /api/v1/auth/password/change
+POST /api/v1/auth/password/reset
+POST /api/v1/auth/password/reset-request
+POST /api/v1/conversations/import
+POST /api/v1/conversations/{id}/branches/navigate
+POST /api/v1/conversations/{id}/export
+POST /api/v1/conversations/{id}/messages/{msgId}/correction
+POST /api/v1/conversations/{id}/messages/{msgId}/feedback
+POST /api/v1/elite/dataset/build
+POST /api/v1/elite/dataset/export
+POST /api/v1/elite/eval/run
+POST /api/v1/elite/mode/switch
+POST /api/v1/elite/models/evict
+POST /api/v1/elite/models/load
+POST /api/v1/elite/rag/ingest
+POST /api/v1/elite/training/cancel
+POST /api/v1/elite/training/grpo
+POST /api/v1/elite/training/sapo
+POST /api/v1/elite/training/simpo
+POST /api/v1/elite/training/start
+POST /api/v1/templates/{id}/render
+PUT /api/v1/routing/config
+PUT /api/v1/routing/health/override

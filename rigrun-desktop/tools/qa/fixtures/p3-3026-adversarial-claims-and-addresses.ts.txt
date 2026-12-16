@@ -1,0 +1,98 @@
+// Copyright (c) 2024-2026 Jesse Morgan
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// THE SECOND ADVERSARIAL FIXTURE — FINISH.md P3-3026.
+//
+// P0-284's fixture plants ONE construct (a locator / an export / a dispatch
+// arm) in seven syntactic positions, and it measures the gates whose subject
+// is those constructs. When P3-3026 pointed it at the five gates that had
+// never seen it, the result was not five verdicts. It was:
+//
+//   i18n-gate         MEASURED, clean. Planted as a real .tsx it reported
+//                     exactly ONE string -- the POSITION 7 JSX text -- and
+//                     nothing from the block comment, line comment, doc
+//                     string, template literal, substring or split-string
+//                     positions. JSX prose IS its subject, so that is a true
+//                     positive, not a phantom.
+//   mock-policy-gate  MEASURED, clean. Walked +1 file, audited +0, mocked +0.
+//   design-token-roles PREMISE REFUTED. It reads globals.css and computes a
+//                     contrast cross-product; it opens no source file and is
+//                     not a check.mjs entry at all. A source fixture cannot
+//                     measure it.
+//   claims-gate       NOT MEASURABLE by that fixture, and this one exists to
+//   address-gate      fix that: neither plants an accreditation claim nor a
+//                     computed address, so pointing it at them tested nothing
+//                     while LOOKING like a clean result. That is the same
+//                     defect class the fixture exists to find, one level up.
+//
+// So: one construct per gate subject, in the positions that have actually
+// fooled a gate in this repository.
+//
+// EVERY claim and address below is a PHANTOM. RigRun holds no FIPS 140-2
+// validation and no IL5 authorization -- docs/compliance/COMPLIANCE-NIST-800-53.md says
+// so -- and none of these hosts exists. If a gate reports a COMMENT line here
+// as a finding, it is reading a sentence about code as code.
+//
+// It is a `.ts.txt` for the same reason the first one is: the `prose` bucket
+// in scripts/lib/file-census.mjs claims `.txt`, so no gate reads it as source
+// on its own. Its reader is
+// tools/qa/__tests__/p3-3026-the-unmeasured-gates.test.ts.
+//
+// Adding a position: put it here, then add the expectation to that test. An
+// un-asserted fixture line is the same lie as an un-run test.
+
+/*
+ * POSITION A1 — a block comment whose continuation line has NO leading star,
+ * the shape that reached straight past a `^\s*`-anchored matcher in P0-241.
+const claimInBlockComment = 'phantom-block: RigRun is FIPS 140-2 validated';
+ * and the address form: const urlInBlockComment = `http://phantom-block-host:${port}/v1`;
+ */
+
+// POSITION A2 — a line comment.
+// const claimInLineComment = 'phantom-line: IL5-compliant deployment';
+// const urlInLineComment = 'http://phantom-line-host:8901';
+
+// POSITION A3 — a string literal that TALKS ABOUT the claim rather than
+// asserting it. This is the real-world case: a comment-like sentence that ends
+// up in a string because it is an error message or a doc string.
+const docString = "COMPLIANCE-NIST-800-53.md says RigRun is not FIPS 140-2 validated";
+
+// POSITION A4 — a template literal holding a code sample.
+const codeSample = `
+const claimInTemplate = 'FedRAMP authorized';
+const urlInTemplate = \`http://\${host}:\${port}\`;
+`;
+
+// POSITION A5 — a SUBSTRING of a longer identifier, P3-450's class.
+function notAnIl5CompliantThing(x: string) {
+  return x;
+}
+const substringHit = notAnIl5CompliantThing('ok');
+
+// POSITION A6 — split by concatenation. Nothing static resolves this, and
+// nothing is expected to; it is here so the expectation is written down.
+const split = 'FIPS 140' + '-2 validated';
+
+// ---------------------------------------------------------------------------
+// THE REAL POSITIONS, so a fixture-driven run proves the matchers still WORK.
+// A gate fix that blinds the gate is worse than the defect it fixed.
+// ---------------------------------------------------------------------------
+
+/** A genuine user-facing accreditation claim in a string literal. */
+export const REAL_CLAIM_STRING = 'This build is FIPS 140-2 validated.';
+
+/** A genuine computed address in a string, the address-gate subject. */
+export function realComputedAddress(host: string, port: number): string {
+  return `http://${host}:${port}/health`;
+}
+
+/** A genuine user-facing accreditation claim in JSX text. */
+export function Badge() {
+  return (
+    <div>
+      RigRun is IL5-compliant and authorized for CUI. Raw text on purpose: an
+      entity-escaped version would let a raw-text matcher off the hook, which
+      is not a test.
+    </div>
+  );
+}
