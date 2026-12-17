@@ -28,7 +28,7 @@ const MOCK_PROJECTS = [
     icon: 'lightning',
     color: '#ef4444',
     classification_floor: 'CUI',
-    custom_instructions: 'Focus on model accuracy and ITAR compliance.',
+    custom_instructions: 'Focus on model accuracy and compliance review.',
     system_prompt_prefix: '',
     settings: { default_model: 'claude-3-opus', thinking_enabled: true },
     created_at: '2026-01-15T08:00:00Z',
@@ -51,7 +51,7 @@ const MOCK_PROJECTS = [
   },
   {
     id: 'proj-3',
-    name: 'SplashOne TAK',
+    name: 'Mapping Telemetry',
     description: 'Armed counter-UAS platform integration with TAK server',
     icon: 'shield',
     color: '#f59e0b',
@@ -192,7 +192,7 @@ async function mockAllApis(page: Page) {
 // `projectStore.fetchProjects()` -> GET /v1/projects -> cards — and asserts on
 // the DOM. Verified reachable before rewriting: with the fixture below, the
 // dashboard renders `aria-label="Project: ThermalHawk ML"`,
-// `"Project: RigRun Desktop"` and `"Project: SplashOne TAK"`.
+// `"Project: RigRun Desktop"` and `"Project: Mapping Telemetry"`.
 // ---------------------------------------------------------------------------
 
 /** Open the sidebar's Projects view. Throws rather than reporting failure. */

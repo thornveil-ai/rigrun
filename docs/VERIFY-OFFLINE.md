@@ -165,7 +165,7 @@ Drop: ip: 127.0.0.1.53710 > 127.0.0.1.11434: tcp 0
 `~/.rigrun/audit.log`:
 ```text
 2026-11-18 17:00:30 | SERVER_STARTUP |  | -system- |  |  |  |  | SUCCESS | {"port":"63722","port_source":"flag"} | CHAIN=0642cb8a21132ef24c0585914e2e77d4954e7c9424a9e6ba4f33d25b9676f289
-2026-11-18 17:00:32 | AUTH_ATTEMPT | hash:f815d4b478fa | - |  |  |  |  | SUCCESS | {"success":"true"} | CHAIN=71b168e0aaa949a6f75efb766de9ba9aaef141b764ad7fb63a9256874682e56b
+2026-11-18 17:00:32 | AUTH_ATTEMPT | hash:<SAMPLE_HASH> | - |  |  |  |  | SUCCESS | {"success":"true"} | CHAIN=71b168e0aaa949a6f75efb766de9ba9aaef141b764ad7fb63a9256874682e56b
 2026-11-18 17:00:32 | SESSION_START | sess_4645b569b76ff435e8081571e5b26164 | - |  |  |  |  | SUCCESS | {"details":"timeout=30m0s","source":"session_manager"} | CHAIN=de47c8e535f4a5c4a98846b1f2aefd0ab4faad79fdd4f58e087f631d4a2a5813
 2026-11-18 17:00:38 | ENCRYPTION_INIT |  | - |  |  |  |  | SUCCESS | {"algorithm":"AES-256-GCM","key_derivation":"PBKDF2-SHA-256"} | CHAIN=b82d28827510f83a13186fab73f8702b235a5639da9e235b6b45352beec9cd5e
 2026-11-18 17:00:57 | SERVER_SHUTDOWN |  | -system- |  |  |  |  | SUCCESS | {"reason":"parent_closed_stdin"} | CHAIN=3ef268e06086b9bf2f5aacd4c3e30c19e6ae71213dcc6fa97fbc60c80293016a
