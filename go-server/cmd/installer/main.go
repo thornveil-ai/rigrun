@@ -19,7 +19,7 @@ import (
 // A var, not a const: doc.go documents `-X main.version=...`, and the Go linker
 // can only patch package-level string VARS. As a const the documented injection
 // was silently discarded on every build. Gated by check-versions.mjs.
-var version = "0.3.0"
+var version = "0.3.1"
 
 func main() {
 	// Check for command-line flags

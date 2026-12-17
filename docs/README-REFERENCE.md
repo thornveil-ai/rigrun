@@ -1,7 +1,7 @@
 # RigRun
 
 > Professional AI chat that runs on your hardware. Your AI. Your data. Your rules.
-> **v0.3.0** — free, AGPL-3.0-or-later, no subscription, no account.
+> **v0.3.1** — free, AGPL-3.0-or-later, no subscription, no account.
 
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](../LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.24+-00ADD8.svg?logo=go&logoColor=white)](../go-server/go.mod)
@@ -150,7 +150,7 @@ sha256sum -c checksums-sha256.txt --ignore-missing
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\RigRun-0.3.0-win-x64.exe -Algorithm SHA256
+Get-FileHash .\RigRun-0.3.1-win-x64.exe -Algorithm SHA256
 # compare the hash to the matching line in checksums-sha256.txt
 ```
 
@@ -158,7 +158,7 @@ Releases also carry **build provenance attestations**, which prove a file was
 produced by this repository's release workflow from a specific commit:
 
 ```bash
-gh attestation verify RigRun-0.3.0-win-x64.exe --repo thornveil-ai/rigrun
+gh attestation verify RigRun-0.3.1-win-x64.exe --repo thornveil-ai/rigrun
 ```
 
 Be clear about what that buys you: it is supply-chain provenance, and it removes

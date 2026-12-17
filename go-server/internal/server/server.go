@@ -161,7 +161,7 @@ const (
 // Version is the server version. Set via ldflags at build time:
 //
 //	go build -ldflags "-X github.com/thornveil-ai/rigrun/internal/server.Version=1.0.0"
-var Version = "0.3.0"
+var Version = "0.3.1"
 
 // validRoles defines the set of acceptable message roles.
 // IL5 SECURITY: Validates message roles to prevent injection attacks.

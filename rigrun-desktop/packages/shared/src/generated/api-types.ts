@@ -2928,7 +2928,7 @@ export interface components {
             elapsed_ms: number;
             /**
              * @description The server build, so a client can tell a stale binary from a slow one.
-             * @example 0.3.0
+             * @example 0.3.1
              */
             version: string;
             /**
@@ -2944,7 +2944,7 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
-            /** @example 0.3.0 */
+            /** @example 0.3.1 */
             version: string;
             /**
              * @example ok
@@ -3333,7 +3333,7 @@ export interface components {
         PublicVersion: {
             /**
              * @description Server version.
-             * @example 0.3.0
+             * @example 0.3.1
              */
             version: string;
             /**
@@ -3424,15 +3424,15 @@ export interface components {
             active_sessions: number;
         };
         UpdateInfo: {
-            /** @example 0.3.0 */
+            /** @example 0.3.1 */
             current_version: string;
-            /** @example 0.3.0 */
+            /** @example 0.3.1 */
             latest_version: string;
             /** @example true */
             update_available: boolean;
             /**
              * Format: uri
-             * @example https://github.com/rigrun/rigrun/releases/tag/v0.3.0
+             * @example https://github.com/rigrun/rigrun/releases/tag/v0.3.1
              */
             release_notes_url?: string;
         };
@@ -6266,7 +6266,7 @@ export interface operations {
                      *         "hit_rate": 0.73
                      *       },
                      *       "uptime_seconds": 86400,
-                     *       "version": "0.3.0"
+                     *       "version": "0.3.1"
                      *     }
                      */
                     "application/json": components["schemas"]["HealthResponse"];
@@ -6357,7 +6357,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "version": "0.3.0",
+                     *       "version": "0.3.1",
                      *       "min_desktop_version": "0.1.0",
                      *       "min_mobile_version": "0.1.0",
                      *       "build_date": "2026-02-01T00:00:00Z",

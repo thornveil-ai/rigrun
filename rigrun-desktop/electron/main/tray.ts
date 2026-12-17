@@ -52,7 +52,7 @@ export function createTray(mainWindow: BrowserWindow): void {
   }
 
   tray = new Tray(icon);
-  tray.setToolTip('RigRun AI Assistant');
+  tray.setToolTip('RigRun');
 
   const contextMenu = Menu.buildFromTemplate([
     {

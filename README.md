@@ -1,6 +1,6 @@
 # RigRun
 
-> **v0.3.0 beta** — A local-first desktop AI assistant that runs on your own hardware. No account, no subscription.
+> **v0.3.1 beta** — A local-first desktop AI assistant that runs on your own hardware. No account, no subscription.
 
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![Status](https://img.shields.io/badge/status-beta-amber)](#status)
@@ -23,30 +23,30 @@ RigRun pairs a native desktop app with a bundled local Go server on top of [Olla
 
 ## Status
 
-This release (`v0.3.0`) is a **public beta**, structured into **24 Core**, **6 Preview**, and **17 Experimental** features tracked in the app's feature registry and [docs/OPEN-WORK.md](docs/OPEN-WORK.md):
+This release (`v0.3.1`) is a **public beta**, structured into **24 Core**, **6 Preview**, and **17 Experimental** features tracked in the app's feature registry and [docs/OPEN-WORK.md](docs/OPEN-WORK.md):
 
 - **Works (24 Core):** Local chat, streaming, search, instant semantic memory across chats, containerized code tools (`--network none` when Air-gapped) with persistent approval modes, Air-gapped mode, web search with provider diagnostics, Quick and Standard research (with Docker-free PDF export), artifacts, projects, templates, styles, file and image attachments, export/import, and tamper-evident audit logs.
 - **Preview (6 Preview):** Build (agentic), Deep research, cloud API routing, Skills, Code Mode, and Share — visible in the app with clickable **Preview** tags stating what is still unproven.
 - **Experimental (17 Experimental):** Elite training/model pool, image generation, voice input, Remote/Shared modes, LAN/tailnet discovery, Connectors, custom memory server, automatic updates (off by default), Agentic UI QA, project documents, personal API keys, Linux/macOS packaging, additional GPU/CPU-only hardware tiers, and optional enterprise compliance chrome — tagged **Experimental** (hide them in `Settings → Capabilities → Show experimental features`) and listed in [docs/OPEN-WORK.md](docs/OPEN-WORK.md) for contributors to claim.
-- **Platforms & binaries:** Windows 10/11 x64, driven (NSIS installer bundling the Go server). Linux and macOS: build scripts, untested ([OPEN-WORK](docs/OPEN-WORK.md#open-work-18-macos-linux-builds)). The Windows installer (`RigRun-0.3.0-win-x64.exe`) is **unsigned**, so **Windows SmartScreen will warn** (*More info → Run anyway*); verify `SHA256SUMS` (or `checksums-sha256.txt`) before running. First-run setup can install Ollama and pull a model that fits your GPU VRAM; containerized code execution requires Docker Desktop / Docker Engine, which you install yourself (with no container runtime, code runs on the host and the approval dialog says so).
+- **Platforms & binaries:** Windows 10/11 x64, driven (NSIS installer bundling the Go server). Linux and macOS: build scripts, untested ([OPEN-WORK](docs/OPEN-WORK.md#open-work-18-macos-linux-builds)). The Windows installer (`RigRun-0.3.1-win-x64.exe`) is **unsigned**, so **Windows SmartScreen will warn** (*More info → Run anyway*); verify `SHA256SUMS` (or `checksums-sha256.txt`) before running. First-run setup can install Ollama and pull a model that fits your GPU VRAM; containerized code execution requires Docker Desktop / Docker Engine, which you install yourself (with no container runtime, code runs on the host and the approval dialog says so).
 - **Hardware tested:** Run so far on one PC (a Windows 11 x64 desktop with an AMD Ryzen 9 9950X, 128 GB RAM, and AMD Radeon RX 9070 XT 16 GB GPU); tell us what happens on yours at [github.com/thornveil-ai/rigrun/issues](https://github.com/thornveil-ai/rigrun/issues).
 
 ---
 
 ## Install
 
-Download `RigRun-0.3.0-win-x64.exe` and `SHA256SUMS` (or `checksums-sha256.txt`) from [GitHub Releases](https://github.com/thornveil-ai/rigrun/releases/latest). Because the Windows installer is **unsigned**, **Windows SmartScreen** will show a warning on first run — verify the SHA-256 digest below first, then choose **More info → Run anyway** if it matches.
+Download `RigRun-0.3.1-win-x64.exe` and `SHA256SUMS` (or `checksums-sha256.txt`) from [GitHub Releases](https://github.com/thornveil-ai/rigrun/releases/latest). Because the Windows installer is **unsigned**, **Windows SmartScreen** will show a warning on first run — verify the SHA-256 digest below first, then choose **More info → Run anyway** if it matches.
 
 | Platform | Status / Asset |
 |---|---|
-| **Windows 10/11 (x64)** | `RigRun-0.3.0-win-x64.exe` (desktop app + bundled server — driven) |
+| **Windows 10/11 (x64)** | `RigRun-0.3.1-win-x64.exe` (desktop app + bundled server — driven) |
 | **Linux & macOS** | Build scripts exist, untested ([OPEN-WORK](docs/OPEN-WORK.md#open-work-18-macos-linux-builds)); see [Build from source](#build-from-source) |
 
 Verify your download before running it:
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\RigRun-0.3.0-win-x64.exe -Algorithm SHA256
+Get-FileHash .\RigRun-0.3.1-win-x64.exe -Algorithm SHA256
 # Compare against SHA256SUMS (or checksums-sha256.txt) from the same release
 ```
 

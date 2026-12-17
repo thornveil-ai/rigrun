@@ -18,7 +18,7 @@ import { useModalEscape, useModalLayer } from '@/hooks/use-modal-layer';
 // and a settings gear icon.
 // ---------------------------------------------------------------------------
 
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.3.0';
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.3.1';
 
 // FINISH.md P3-227 -- `userInitials`, `userName` and `userPlan` ARE GONE.
 //

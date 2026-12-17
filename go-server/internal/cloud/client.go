@@ -734,7 +734,7 @@ func (c *OpenRouterClient) doWithRetry(ctx context.Context, req *http.Request) (
 func (c *OpenRouterClient) setHeaders(req *http.Request) {
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "rigrun/0.3.0")
+	req.Header.Set("User-Agent", "rigrun/0.3.1")
 
 	if c.siteURL != "" {
 		req.Header.Set("HTTP-Referer", c.siteURL)
@@ -1042,7 +1042,7 @@ func (c *OpenRouterClient) ListModels(ctx context.Context) ([]ModelInfo, error) 
 
 	// Models endpoint doesn't require auth but we set headers anyway
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "rigrun/0.3.0")
+	req.Header.Set("User-Agent", "rigrun/0.3.1")
 
 	// SECURITY + PERFORMANCE: Route through the instance client so SC-17 PKI TLS
 	// pinning, EgressTransport, WithTLSConfig, and WithTimeout are honored.

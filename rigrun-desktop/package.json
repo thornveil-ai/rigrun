@@ -1,6 +1,6 @@
 {
   "name": "rigrun-desktop",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "main": "dist-electron/main/index.js",
   "description": "RigRun AI Assistant - Desktop Application",

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RigRun API
-  version: 0.3.0
+  version: 0.3.1
   description: |
     Local-first AI chat assistant API for IL5-class deployments. OpenAI-compatible chat
     completions with intelligent routing and multi-tier authentication. This server proves
@@ -2875,7 +2875,7 @@ paths:
                   size: 1523
                   hit_rate: 0.73
                 uptime_seconds: 86400
-                version: 0.3.0
+                version: 0.3.1
         '503':
           description: |
             The service is not serving the API.
@@ -2916,7 +2916,7 @@ paths:
                     phase: resolving-chat-backend
                     detail: looking for a model server that answers, starting with http://127.0.0.1:11434
                     elapsed_ms: 12040
-                    version: 0.3.0
+                    version: 0.3.1
                     port: 8787
                 degraded:
                   summary: Serving, but a dependency is down
@@ -2928,7 +2928,7 @@ paths:
                       size: 1523
                       hit_rate: 0.73
                 uptime_seconds: 86400
-                version: 0.3.0
+                version: 0.3.1
 
   /stats:
     get:
@@ -2982,7 +2982,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicVersion'
               example:
-                version: 0.3.0
+                version: 0.3.1
                 min_desktop_version: 0.1.0
                 min_mobile_version: 0.1.0
                 build_date: '2026-02-01T00:00:00Z'
@@ -5612,7 +5612,7 @@ components:
         version:
           type: string
           description: The server build, so a client can tell a stale binary from a slow one.
-          example: 0.3.0
+          example: 0.3.1
         port:
           type: integer
           description: The port actually bound, which may not be the one that was requested.
@@ -5646,7 +5646,7 @@ components:
           example: ok
         version:
           type: string
-          example: 0.3.0
+          example: 0.3.1
         ollama_status:
           type: string
           enum: [ok, unavailable, not_configured]
@@ -6365,7 +6365,7 @@ components:
         version:
           type: string
           description: Server version.
-          example: 0.3.0
+          example: 0.3.1
         min_desktop_version:
           type: string
           description: Oldest desktop client version this server will serve.
@@ -6474,17 +6474,17 @@ components:
       properties:
         current_version:
           type: string
-          example: 0.3.0
+          example: 0.3.1
         latest_version:
           type: string
-          example: 0.3.0
+          example: 0.3.1
         update_available:
           type: boolean
           example: true
         release_notes_url:
           type: string
           format: uri
-          example: https://github.com/rigrun/rigrun/releases/tag/v0.3.0
+          example: https://github.com/rigrun/rigrun/releases/tag/v0.3.1
 
     ConfigResponse:
       type: object

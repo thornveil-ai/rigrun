@@ -162,7 +162,7 @@ interface SettingsDialogProps {
   initialTab?: SettingsTabKey;
 }
 
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.3.0';
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.3.1';
 
 // ---------------------------------------------------------------------------
 // FINISH.md P0-285 (2) — BOUNDARY GRANULARITY

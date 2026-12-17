@@ -16,7 +16,7 @@ import (
 
 // Version information (can be overridden at build time)
 var (
-	Version   = "0.3.0"
+	Version   = "0.3.1"
 	GitCommit = "unknown"
 	BuildDate = "unknown"
 )

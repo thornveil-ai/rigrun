@@ -56,7 +56,7 @@ const jetbrainsMono = JetBrains_Mono({
 const BASE_PATH = process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ? '/rigrun' : '';
 
 export const metadata: Metadata = {
-  title: 'RigRun AI Assistant',
+  title: 'RigRun',
   description: 'Secure, local-first AI assistant with intelligent routing',
   icons: { icon: `${BASE_PATH}/favicon.svg` },
 };

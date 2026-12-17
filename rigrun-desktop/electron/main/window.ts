@@ -472,7 +472,7 @@ export function createMainWindow(): BrowserWindow {
     y: state.y,
     minWidth: 800,
     minHeight: 600,
-    title: 'RigRun AI Assistant',
+    title: 'RigRun',
     // The File / Edit / View / Help strip is hidden on Windows and Linux. The
     // menu still exists, so its shortcuts (Ctrl+N, Ctrl+B, Ctrl+, and the
     // rest) keep working, and pressing Alt shows the strip for anyone who

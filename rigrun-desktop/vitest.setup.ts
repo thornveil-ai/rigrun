@@ -117,3 +117,23 @@ afterAll(() => {
     }
   }
 });
+
+// @tiptap/react does not destroy its editor when the component unmounts: it
+// schedules the destroy on a 1 ms setTimeout (EditorInstanceManager
+// .scheduleDestroy) so a React strict-mode remount can cancel it. When a test
+// file's last test unmounts the editor and the file then ends, vitest tears the
+// jsdom environment down before that timer fires, and Editor.destroy() throws
+// `ReferenceError: window is not defined` as an unhandled error after the file
+// has already passed, which fails the whole run. Give the timer a chance to run
+// while the DOM still exists. The real setTimeout is captured here, at setup
+// time, so a file that left vi.useFakeTimers() installed cannot hang this hook
+// (fake timers would never advance it); the unhandled-error detection above is
+// left exactly as it was.
+const realSetTimeout = globalThis.setTimeout;
+
+afterAll(async () => {
+  if (typeof window === 'undefined') return;
+  await new Promise<void>((resolve) => {
+    realSetTimeout(resolve, 20);
+  });
+});
