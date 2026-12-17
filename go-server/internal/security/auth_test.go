@@ -152,9 +152,13 @@ sessionExpired:
 		UserID:          "user2",
 		SessionID:       "auth_test_expiry_2",
 		AuthenticatedAt: time.Now(),
-		ExpiresAt:       time.Now().Add(50 * time.Millisecond),
-		AuthMethod:      AuthMethodAPIKey,
-		LastActivity:    time.Now(),
+		// One second, not 50 ms: the check just below has to run before this
+		// passes, and on a loaded runner (macOS CI, 16 Dec 2026) 50 ms had
+		// already gone by, so the session was reported missing before the
+		// test had looked at it once.
+		ExpiresAt:    time.Now().Add(1 * time.Second),
+		AuthMethod:   AuthMethodAPIKey,
+		LastActivity: time.Now(),
 	}
 	mgr.sessions[session2.SessionID] = session2
 	mgr.userSessions[session2.UserID] = session2.SessionID
@@ -165,7 +169,7 @@ sessionExpired:
 	require.NotNil(t, retrieved, "Session should be retrievable before expiry")
 
 	// Poll until session expires and is no longer retrievable.
-	deadline2 := time.After(2 * time.Second)
+	deadline2 := time.After(10 * time.Second)
 	for {
 		select {
 		case <-deadline2:
