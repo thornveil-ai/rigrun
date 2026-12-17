@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // maintenance.go - NIST 800-53 MA-4 (Nonlocal Maintenance) and MA-5 (Maintenance Personnel)
 //
@@ -7,7 +7,7 @@
 // and audit logging for all maintenance activities per DoD IL5 compliance.
 //
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 package security
 

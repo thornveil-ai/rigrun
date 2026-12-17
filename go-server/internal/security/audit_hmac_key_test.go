@@ -1,10 +1,10 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // audit_hmac_key_test.go - Tests for NIST 800-53 AU-9 HMAC Key Management
 //
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 package security
 

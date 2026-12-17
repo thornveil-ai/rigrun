@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // ---------------------------------------------------------------------------
 // FINISH.md P0-194 and P0-192 — RigRun does its own setup, and a Retry offered

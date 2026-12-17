@@ -1,10 +1,10 @@
 <!-- Copyright (c) 2024-2026 Jesse Morgan -->
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 
 # RigRun backend
 
 The Go server behind the RigRun desktop and mobile apps, and the administration
-CLI that goes with it. Licensed **AGPL-3.0-or-later**, same as the rest of the
+CLI that goes with it. Licensed **Apache-2.0**, same as the rest of the
 repository — see [`../LICENSE`](../LICENSE).
 
 If you installed the desktop app you do not need anything on this page: the

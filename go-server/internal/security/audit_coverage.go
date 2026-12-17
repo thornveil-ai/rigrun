@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // audit_coverage.go - AU-9 (P0-39): report what proportion of the audit log is
 // actually integrity-protected.

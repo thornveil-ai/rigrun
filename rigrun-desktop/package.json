@@ -5,7 +5,7 @@
   "main": "dist-electron/main/index.js",
   "description": "RigRun AI Assistant - Desktop Application",
   "author": "Jesse Morgan",
-  "license": "AGPL-3.0-or-later",
+  "license": "Apache-2.0",
   "workspaces": [
     "packages/*"
   ],

@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * PARITY 9.2 -- a control labelled "Why?" that could not answer.

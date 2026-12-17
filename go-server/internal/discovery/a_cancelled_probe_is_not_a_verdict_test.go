@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // "Found but not usable" is a verdict on the MODEL. "context canceled" is a
 // fact about the PROBE.

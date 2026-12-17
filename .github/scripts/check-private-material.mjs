@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // PRIVATE-MATERIAL GATE -- nothing on the KEEP-PRIVATE manifest becomes
 // publishable, and no private material leaks into the tracked tree.

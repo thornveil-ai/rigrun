@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // electron-builder `beforePack` hook. Runs the third-party licence gate at the
 // only moment that cannot be routed around: inside electron-builder itself,

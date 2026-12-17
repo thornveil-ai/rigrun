@@ -1,5 +1,5 @@
 # Copyright (c) 2024-2026 Jesse Morgan
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: Apache-2.0
 #
 # FINISH.md P0-122 -- route a security reporter away from the public issue form.
 #
@@ -34,5 +34,5 @@ contact_links:
   - name: Licensing, the CLA, and commercial questions
     url: mailto:licensing@thornveil.ai
     about: >-
-      AGPL-3.0 questions and contributor-licence-agreement matters. This inbox
+      Apache-2.0 questions and contributor-licence-agreement matters. This inbox
       is NOT a security channel; a vulnerability sent here will be delayed.

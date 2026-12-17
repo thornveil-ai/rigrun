@@ -9,13 +9,13 @@ the owner. Thornveil's position is stated in section 3a.)*
 
 Thank you for your interest in contributing to RigRun.
 
-**RigRun is free software under the GNU Affero General Public License v3.0 or
+**RigRun is free software under the Apache License, Version 2.0 or
 later, and that is the only licence it is offered under.** There is no paid tier,
 no commercial edition, and nothing behind a licence fee.
 
 So why a CLA? Because a copyleft licence on its own is a licence, not a
 stewardship plan. Keeping every line licensable by one party is what lets the
-project move to a later AGPL version if the FSF publishes one, enforce the AGPL
+project move to a later AGPL version if the FSF publishes one, enforce Apache-2.0
 against someone who ignores it, and — if it ever needs to — grant an exception to
 an organisation that cannot comply with copyleft, without hunting down every
 person who ever sent a patch. The Owner has no such offering today and is not
@@ -99,7 +99,7 @@ You agree that the Owner may license Your Contribution, and any derivative work
 of it, to any third party **under any licence terms the Owner chooses**,
 including without limitation:
 
-  a. the GNU Affero General Public License v3.0 or any later version;
+  a. the Apache License, Version 2.0 or any later version;
   b. any other licence approved by the Open Source Initiative or listed as a free
      software licence by the Free Software Foundation;
   c. a proprietary or commercial licence, on terms of the Owner's choosing; and
@@ -115,7 +115,7 @@ RigRun is published by the Owner or by any distributor licensed by the Owner, to
 continue to make the Work available to the public under a licence approved by
 the Open Source Initiative. The right in this section is a
 right to license Your Contribution *in addition to* that public licence, never
-instead of it. Anything already released under the AGPL stays released: that
+instead of it. Anything already released under Apache-2.0 stays released: that
 grant is irrevocable, and no exercise of this section can withdraw it from anyone
 who has already received it. If the Owner ceased to publish under an OSI-approved
 licence, this commitment would not create a right of rescission in You, but it is

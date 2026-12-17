@@ -44,6 +44,6 @@ Every feature in RigRun is registered in `feature-registry.json` and tagged in t
 
 ## Licence & contact
 
-Free and open source under **AGPL-3.0-or-later** ([LICENSE](../LICENSE)). Commercial licences for closed-source use: `jesse@thornveil.ai`.
+Free and open source under **Apache-2.0** ([LICENSE](../LICENSE)). Commercial licences for closed-source use: `jesse@thornveil.ai`.
 
 Security reports: use GitHub private vulnerability reporting at [github.com/thornveil-ai/rigrun/security](https://github.com/thornveil-ai/rigrun/security) or email `jesse@thornveil.ai` (see [SECURITY.md](../SECURITY.md)).

@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // Package modelpool provides VRAM-aware model lifecycle management for Elite mode.
 // It tracks loaded models, manages VRAM budgets, and coordinates model loading/eviction

@@ -208,7 +208,7 @@
   "about.openFailed": "تعذّر فتح ذلك الملف: {{error}}",
   "about.openUnavailable": "يتضمّن تطبيق سطح المكتب المجمّع وحده الملفات القانونية المرفقة.",
   "about.sourceLabel": "الشيفرة المصدرية",
-  "about.sourceDescription": "مستودع عام (AGPL-3.0-or-later)",
+  "about.sourceDescription": "مستودع عام (Apache-2.0)",
   "about.help.title": "المساعدة",
   "about.help.shortcutsLabel": "اختصارات لوحة المفاتيح",
   "about.help.shortcutsDescription": "عرض اختصارات لوحة المفاتيح المتاحة في RigRun",

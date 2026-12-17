@@ -181,7 +181,7 @@ These items have been fully remediated and verified. They are retained for audit
 | **Date Identified** | 2026-02-20 |
 | **Date Remediated** | 2026-02-21 |
 | **Description** | Outbound licence is GNU AGPL-3.0-or-later, applied uniformly across the repository (one licence, no dual-licensing offering). |
-| **Remediation** | Converted to AGPL-3.0-or-later 2026-08-24 (FINISH.md P5-1). `LICENSE` carries the verbatim AGPL text; every source file carries `SPDX-License-Identifier: AGPL-3.0-or-later`; enforced by `.github/scripts/check-licence.mjs` in CI. |
+| **Remediation** | Converted to AGPL-3.0-or-later 2026-08-24 (FINISH.md P5-1). `LICENSE` carries the verbatim AGPL text; every source file carries `SPDX-License-Identifier: Apache-2.0`; enforced by `.github/scripts/check-licence.mjs` in CI. |
 | **Evidence** | `LICENSE` (verbatim AGPL-3.0), `NOTICE`, `CLA.md`, `.github/scripts/check-licence.mjs` (CI gate) |
 
 ### P-010a: Tool Executor AllowAll Callback (HIGH) -- 50-Persona Review DH-3

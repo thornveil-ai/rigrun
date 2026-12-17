@@ -1,5 +1,5 @@
 # Copyright (c) 2024-2026 Jesse Morgan
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: Apache-2.0
 #
 # RigRun Sandbox: Minimal but capable container for code interpretation.
 # Supports Python 3.12 and Node.js for code execution in isolated Docker

@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // Package security provides NIST 800-53 CP-9 (System Backup) and CP-10 (System Recovery) implementation.
 //

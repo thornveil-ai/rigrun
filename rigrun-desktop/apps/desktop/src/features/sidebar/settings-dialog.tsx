@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 'use client';
 
@@ -1589,7 +1589,7 @@ function AboutSettings({
       </SettingsSection>
 
       <SettingsSection title="System">
-        <SettingsRow label="License" description="AGPL-3.0-or-later">
+        <SettingsRow label="License" description="Apache-2.0">
           <div className="flex items-center gap-2">
             <button
               type="button"

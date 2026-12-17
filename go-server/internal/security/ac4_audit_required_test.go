@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // P0-24: an AC-4 enforcer with no audit sink must be impossible to construct,
 // and must be impossible to use quietly if one ever is.

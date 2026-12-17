@@ -1,9 +1,9 @@
 # RigRun
 
 > Professional AI chat that runs on your hardware. Your AI. Your data. Your rules.
-> **v0.3.1** — free, AGPL-3.0-or-later, no subscription, no account.
+> **v0.3.1** — free, Apache-2.0, no subscription, no account.
 
-[![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](../LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](../LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.24+-00ADD8.svg?logo=go&logoColor=white)](../go-server/go.mod)
 [![Electron](https://img.shields.io/badge/Electron-40-2B2E3A.svg?logo=electron&logoColor=9FEAF9)](../rigrun-desktop/package.json)
 [![Flutter](https://img.shields.io/badge/Flutter-3.44.4-02569B.svg?logo=flutter)](https://github.com/thornveil-ai/rigrun-mobile)
@@ -510,7 +510,7 @@ tracking, a hard classification gate that stops CUI reaching a cloud provider,
 MFA and biometric unlock.
 
 **Repository:** [thornveil-ai/rigrun-mobile](https://github.com/thornveil-ai/rigrun-mobile)
-— split out of this monorepo, AGPL-3.0-or-later, coming-soon beta.
+— split out of this monorepo, Apache-2.0, coming-soon beta.
 
 ---
 
@@ -860,18 +860,18 @@ All source files require copyright headers:
 
 ```
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 ```
 
 ---
 
 ## License
 
-**GNU Affero General Public License, version 3 or later** (`AGPL-3.0-or-later`) —
+**Apache License, Version 2.0** (`Apache-2.0`) —
 Copyright (C) 2024-2026 Jesse Morgan.
 
 RigRun is free software. You may use, study, modify and redistribute it —
-including commercially — under the terms of the AGPL. The complete licence text
+including commercially — under the terms of Apache-2.0. The complete licence text
 is in [LICENSE](../LICENSE).
 
 Two obligations are worth stating plainly, because they are the ones people miss:

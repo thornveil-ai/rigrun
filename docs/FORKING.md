@@ -86,4 +86,4 @@ See [docs/OPEN-WORK.md](OPEN-WORK.md) for the live list of **Preview** and **Exp
 
 ## Licence and trademarks
 
-RigRun is free and open-source software licensed under the GNU Affero General Public License v3.0 (`AGPL-3.0-or-later`; see [LICENSE](../LICENSE)): if you distribute a modified version or host a modified version for users over a network, you publish your complete corresponding source changes under AGPL-3.0-or-later, and as set out in [TRADEMARKS.md](../TRADEMARKS.md) a modified or hosted fork uses its own name, app ID, and icons rather than RigRun or Thornveil branding; commercial licences on request.
+RigRun is free and open-source software licensed under the Apache License, Version 2.0 (`Apache-2.0`; see [LICENSE](../LICENSE)): if you distribute a modified version or host a modified version for users over a network, you publish your complete corresponding source changes under Apache-2.0, and as set out in [TRADEMARKS.md](../TRADEMARKS.md) a modified or hosted fork uses its own name, app ID, and icons rather than RigRun or Thornveil branding; commercial licences on request.

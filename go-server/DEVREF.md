@@ -1,14 +1,14 @@
 # RigRun backend - Developer Reference
 
 **What:** Go HTTP/SSE server plus a terminal client and NIST 800-53 administration CLI
-**License:** AGPL-3.0-or-later (see [../LICENSE](../LICENSE))
+**License:** Apache-2.0 (see [../LICENSE](../LICENSE))
 **Module:** github.com/thornveil-ai/rigrun
 **Front door:** [README.md](README.md)
 
 > Two lines here were wrong until 2026-08-26 (FINISH.md P0-123), and both
 > shipped to anyone who cloned the repository. The licence said **Proprietary
 > (Thornveil LLC)** in a tree whose every source file carries an
-> `SPDX-License-Identifier: AGPL-3.0-or-later` header; and the title said
+> `SPDX-License-Identifier: Apache-2.0` header; and the title said
 > **TUI**, describing a full-screen Bubble Tea application retired under P3-6.
 > The Architecture section below still describes that application and is
 > historical: `main.go` is a Cobra-style command dispatcher now, and the state

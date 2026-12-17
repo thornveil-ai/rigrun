@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Copyright (c) 2024-2026 Jesse Morgan
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: Apache-2.0
 
 # =============================================================================
 # RigRun Production Dockerfile
@@ -77,7 +77,7 @@ LABEL org.opencontainers.image.title="RigRun" \
       org.opencontainers.image.authors="Jesse Morgan" \
       org.opencontainers.image.url="https://github.com/thornveil/rigrun" \
       org.opencontainers.image.source="https://github.com/thornveil/rigrun" \
-      org.opencontainers.image.licenses="AGPL-3.0-or-later" \
+      org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.base.name="gcr.io/distroless/static-debian12:nonroot"
 
 # Copy timezone data and CA certificates from builder

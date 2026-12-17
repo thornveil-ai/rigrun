@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // ---------------------------------------------------------------------------
 // FINISH.md P0-811, P0-813, P3-1000, P3-1001, P3-1008, P3-1009 -- the wave-70A

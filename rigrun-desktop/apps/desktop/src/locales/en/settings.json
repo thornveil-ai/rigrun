@@ -208,7 +208,7 @@
   "about.openFailed": "Could not open that file: {{error}}",
   "about.openUnavailable": "Only the packaged desktop app includes the bundled legal files.",
   "about.sourceLabel": "Source",
-  "about.sourceDescription": "Public repository (AGPL-3.0-or-later)",
+  "about.sourceDescription": "Public repository (Apache-2.0)",
   "about.help.title": "Help",
   "about.help.shortcutsLabel": "Keyboard shortcuts",
   "about.help.shortcutsDescription": "View the keyboard shortcuts available across RigRun",

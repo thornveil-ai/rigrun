@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // FINISH.md P0-365 -- "Test connection" could never succeed, and it blamed the
 // user's network for the app's own policy.

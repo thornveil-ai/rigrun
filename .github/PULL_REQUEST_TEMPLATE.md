@@ -134,7 +134,7 @@ If yes, describe:
 
 ## Contributor License Agreement
 
-RigRun is AGPL-3.0-or-later. Every contribution still needs a signed CLA before
+RigRun is Apache-2.0. Every contribution still needs a signed CLA before
 it can be merged — read
 [**CLA.md**](https://github.com/thornveil-ai/rigrun/blob/main/CLA.md) for why,
 and note that you keep your copyright and every right to your own work. A bot

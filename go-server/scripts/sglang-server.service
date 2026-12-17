@@ -1,5 +1,5 @@
 # Copyright (c) 2024-2026 Jesse Morgan
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: Apache-2.0
 #
 # SGLang server for Gemma 4 31B (dense flagship, Apache-2.0).
 # Port 8090 — secondary engine (Triton int4 path).

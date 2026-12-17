@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // ---------------------------------------------------------------------------
 // FINISH.md P0-980 / P0-981 / P0-982 — A CLIENT READING FIELDS THAT DO NOT EXIST

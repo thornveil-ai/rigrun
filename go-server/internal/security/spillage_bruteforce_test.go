@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // Brute-Force Spillage Detection Tests
 // Per NIST SP 800-53 IR-9: Information Spillage Response

@@ -93,8 +93,8 @@ info:
     from someone adding a route without regenerating. The test landed; the
     request went with it, in the same change, as P0-277 required.
   license:
-    name: AGPL-3.0-or-later
-    identifier: AGPL-3.0-or-later
+    name: Apache-2.0
+    identifier: Apache-2.0
   contact:
     name: Thornveil LLC
     url: https://rigrun.com

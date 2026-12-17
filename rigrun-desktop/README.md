@@ -140,7 +140,7 @@ rigrun-desktop/
 
 ## License
 
-**AGPL-3.0-or-later** — Copyright (C) 2024-2026 Jesse Morgan.
+**Apache-2.0** — Copyright (C) 2024-2026 Jesse Morgan.
 
 RigRun is free software under the GNU Affero General Public License, version 3 or
 later. The complete licence text is in [LICENSE](LICENSE) — that same file is the

@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // discovery_handlers_test.go - the two behaviours the wave lead named when
 // assigning this seam, plus the one that made it worth assigning.

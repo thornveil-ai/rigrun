@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // audit_deletion_exit_test.go - AU-9 (P0-58): `rigrun audit verify-integrity`
 // must fail when audit records have been deleted.

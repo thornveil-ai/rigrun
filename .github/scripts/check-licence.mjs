@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // LICENCE GATE — one outbound licence, stated identically everywhere a machine
 // or a human is going to read it.
@@ -91,14 +91,14 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-const SPDX = 'AGPL-3.0-or-later';
+const SPDX = 'Apache-2.0';
 const OLD_SPDX = 'LicenseRef-Proprietary';
 const DEAD_FILE = 'LICENSE-COMMERCIAL.md';
 
 // The first line of the FSF's published agpl-3.0.txt. Everything from here to
 // end-of-file is the licence body and must hash to AGPL_SHA256.
-const AGPL_FIRST_LINE = '                    GNU AFFERO GENERAL PUBLIC LICENSE';
-const AGPL_SHA256 = '0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0';
+const AGPL_FIRST_LINE = '                                 Apache License';
+const AGPL_SHA256 = 'f767e93646e14b92ce57b21f279df78da1d7ed1e90ea368d82b83a9419b95a71';
 
 // Both copies of the licence. rigrun-desktop/LICENSE is the installer EULA (see
 // RULE 4 above) and must be byte-identical to the root file.
@@ -384,7 +384,7 @@ if (!failures.some((f) => f.rule === 1)) {
 // ================== RULE 2: every SPDX identifier that exists agrees with LICENSE
 // The character class ends the identifier at a quote, a comment marker or a
 // bracket. WAVE 36 added the BACKSLASH: a generator that emits its own header
-// as `'// SPDX-License-Identifier: AGPL-3.0-or-later\n'` was read as declaring
+// as `'// SPDX-License-Identifier: Apache-2.0\n'` was read as declaring
 // the licence `AGPL-3.0-or-later\n`, which is not a licence this project uses,
 // and this gate went red on a file whose header is correct. No SPDX identifier
 // contains a backslash, so excluding it can hide nothing.
@@ -486,7 +486,7 @@ for (const rel of LICENCE_FILES) {
         `      Never inside the licence body.`
     );
   } else {
-    console.log(`  RULE 3  ok   ${rel} — verbatim AGPL-3.0 (${body.split('\n').length} lines), pure ASCII`);
+    console.log(`  RULE 3  ok   ${rel} — verbatim Apache-2.0 (${body.split('\n').length} lines), pure ASCII`);
   }
 }
 

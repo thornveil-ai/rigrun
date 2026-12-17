@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // ---------------------------------------------------------------------------
 // FINISH.md P3-3141 -- `i18n-gate`'s key extractor reads the string literal
@@ -41,7 +41,7 @@ const PLANT = path.join(PLANT_DIR, 'zz-p3-3141-extractor-fixture.tsx');
 /** Only `t()` calls -- no JSX text, so the fixture adds no hardcoded-string finding. */
 const FIXTURE = [
   "// Copyright (c) 2024-2026 Jesse Morgan",
-  "// SPDX-License-Identifier: AGPL-3.0-or-later",
+  "// SPDX-License-Identifier: Apache-2.0",
   "// TEMPORARY fixture written by p3-3141-an-unreadable-key-is-not-an-unused-key.test.ts.",
   "// If this file is on disk and no test is running, delete it.",
   "import { useTranslation } from '@/lib/use-translation';",

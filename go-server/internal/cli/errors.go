@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // errors.go - Unified error handling for all CLI commands in rigrun.
 //
@@ -16,7 +16,7 @@
 // ERROR HANDLING: Errors must not be silently ignored
 //
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 package cli
 

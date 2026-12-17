@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // CHAT-C04: Added connection timeout (30s) and inter-chunk response timeout
 // (120s) to prevent indefinite SSE stream hangs. Timeouts are managed via

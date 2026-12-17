@@ -1,5 +1,5 @@
 <!-- Copyright (c) 2024-2026 Jesse Morgan -->
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- ref-absent: audit/V2_ELECTRON.md — named below in order to say it is NOT in the
      repository and why (FINISH.md P0-279). This document is the part a reader of the
      product's CSP needs; the corpus itself stays unpublished. -->

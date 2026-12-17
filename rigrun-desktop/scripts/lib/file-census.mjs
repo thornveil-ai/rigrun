@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * THE ONE FILE-SELECTION RULE FOR THE SCRIPT GATES — FINISH.md P0-207.

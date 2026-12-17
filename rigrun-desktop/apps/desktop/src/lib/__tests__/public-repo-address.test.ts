@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -102,10 +102,10 @@ describe('M11: public repository address is thornveil-ai/rigrun everywhere', () 
     expect(updaterGo).toMatch(/DefaultGitHubOwner\s*=\s*"thornveil-ai"/);
   });
 
-  it('states the AGPL-3.0 commercial licence contact in README.md with no OWNER_DECISION marker', () => {
+  it('states the Apache-2.0 licence contact in README.md with no OWNER_DECISION marker', () => {
     const readme = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
     expect(readme).toContain(
-      'Free and open source under AGPL-3.0. Commercial licences for closed-source use: jesse@thornveil.ai',
+      'Open-source software licensed under Apache-2.0. Contact: jesse@thornveil.ai',
     );
     expect(readme).not.toContain('OWNER_DECISION');
   });

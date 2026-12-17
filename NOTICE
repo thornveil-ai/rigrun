@@ -4,13 +4,11 @@ Copyright 2026 Thornveil LLC.
 ================================================================================
 LICENSING
 
-RigRun is free software, licensed under the GNU Affero General Public License,
-version 3 or later (SPDX-License-Identifier: AGPL-3.0-or-later).
+RigRun is open-source software licensed under the Apache License,
+Version 2.0 (SPDX-License-Identifier: Apache-2.0).
 
-You may use, study, modify and redistribute it under those terms, including
-commercially. If you run a modified version and let users interact with it over
-a network, AGPL section 13 requires you to offer those users the Corresponding
-Source.
+You may use, study, modify, and redistribute it under the terms of the
+Apache License, Version 2.0, including for commercial purposes.
 
 The complete licence text is in LICENSE at the repository root.
 
@@ -35,9 +33,9 @@ licence text.
   - React (MIT)
   - Tailwind CSS (MIT)
 
-Across all 1,199 npm and 56 Go dependencies there is no licence incompatible
-with AGPL-3.0-or-later. The non-permissive tail is LGPL-3.0 (sharp's Windows
-binary) and MPL-2.0, both of which AGPL-3.0 accommodates.
+Across all 1,199 npm and 56 Go dependencies, third-party licences remain governed
+by their respective upstream notices below (including separately dynamically
+linked LGPL components such as FFmpeg and MPL-2.0 packages).
 
 Two attributions are recorded here because they cannot be generated from
 package metadata:

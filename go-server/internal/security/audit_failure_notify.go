@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // audit_failure_notify.go - FINISH.md P0-220, AU-5 (Response to Audit
 // Processing Failures).

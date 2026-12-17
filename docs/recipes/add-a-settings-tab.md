@@ -20,7 +20,7 @@ Create `rigrun-desktop/apps/desktop/src/features/settings/notes-settings.tsx`:
 
 ```tsx
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 'use client';
 

@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // configmgmt.go - NIST 800-53 CM-5 and CM-6 implementation for configuration management.
 //
@@ -8,7 +8,7 @@
 // - CM-6: Configuration Settings (security baseline enforcement)
 //
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 package security
 
 import (

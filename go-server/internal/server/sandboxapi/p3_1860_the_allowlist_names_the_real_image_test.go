@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // p3_1860_the_allowlist_names_the_real_image_test.go -- FINISH.md P3-1860.
 //

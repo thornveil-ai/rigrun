@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright (c) 2024-2026 Jesse Morgan
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: Apache-2.0
 #
 # Build Go backend + Electron desktop app into a single installer.
 # Usage: ./scripts/build-all.sh [win|mac|linux]

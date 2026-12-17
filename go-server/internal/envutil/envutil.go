@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // Package envutil holds tiny env-var helpers shared across packages so
 // operational flags are parsed identically everywhere. Previously cmd/serve

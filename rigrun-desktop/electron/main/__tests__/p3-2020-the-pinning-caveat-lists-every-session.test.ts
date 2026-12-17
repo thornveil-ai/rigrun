@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // FINISH.md [[P3-2020]] -- the coverage caveat in cert-pinning.ts is a SECURITY
 // CLAIM, and it is a comment. Comments go stale silently.

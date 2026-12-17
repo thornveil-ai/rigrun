@@ -1,5 +1,5 @@
 # Copyright (c) 2024-2026 Jesse Morgan
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: Apache-2.0
 #
 # Contributor License Agreement gate.
 #
@@ -83,7 +83,7 @@ jobs:
             Thanks for the pull request.
 
 
-            RigRun is published under the AGPL-3.0, and the CLA is what keeps
+            RigRun is published under the Apache-2.0, and the CLA is what keeps
             Thornveil able to license contributions on other terms later — which
             only works if one party can license every line. Before this can be
             merged, please read

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // CONTRACT GATE — one vocabulary, one declaration, or the build fails.
 //
@@ -1453,7 +1453,7 @@ function generate(specText) {
   // array puts a quote where the identifier ends.
   const header = [
     '// Copyright (c) 2024-2026 Jesse Morgan',
-    '// SPDX-License-Identifier: AGPL-3.0-or-later',
+    '// SPDX-License-Identifier: Apache-2.0',
     '//',
     '// GENERATED FILE -- DO NOT EDIT.',
     '//',

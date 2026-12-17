@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // Fail the packaging build loudly if the Go backend binary was not produced,
 // OR if the binary that IS there is older than the Go source it claims to be.

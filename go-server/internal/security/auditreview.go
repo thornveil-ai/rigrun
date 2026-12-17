@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // auditreview.go - NIST 800-53 AU-6: Audit Record Review, Analysis, and Reporting
 //
@@ -7,7 +7,7 @@
 // and compliance reporting for DoD IL5 compliance.
 //
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 package security
 

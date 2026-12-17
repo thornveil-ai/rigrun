@@ -2,7 +2,7 @@
 
 > **v0.3.1 beta** — A local-first desktop AI assistant that runs on your own hardware. No account, no subscription.
 
-[![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Status](https://img.shields.io/badge/status-beta-amber)](#status)
 [![Go](https://img.shields.io/badge/Go-1.24+-00ADD8.svg?logo=go&logoColor=white)](go-server/go.mod)
 [![Electron](https://img.shields.io/badge/Electron-40-2B2E3A.svg?logo=electron&logoColor=9FEAF9)](rigrun-desktop/package.json)
@@ -109,6 +109,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development conventions, gate baselin
 
 ## Licence
 
-Free and open source under AGPL-3.0. Commercial licences for closed-source use: jesse@thornveil.ai
+Open-source software licensed under Apache-2.0. Contact: jesse@thornveil.ai
 
-See [LICENSE](LICENSE) for the full GNU Affero General Public License v3.0 text (`AGPL-3.0-or-later`), [TRADEMARKS.md](TRADEMARKS.md) for fork naming rules, and [CLA.md](CLA.md) for contributor terms.
+See [LICENSE](LICENSE) for the full Apache License, Version 2.0 text (`Apache-2.0`), [TRADEMARKS.md](TRADEMARKS.md) for fork naming rules, and [CLA.md](CLA.md) for contributor terms.

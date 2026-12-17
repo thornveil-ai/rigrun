@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // audit_events.go - AU-2/AU-3/AU-9 (P0-41): route auth audit events into the
 // one chained audit log, instead of into a second one that went to stderr.

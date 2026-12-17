@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // Package imagegen provides local image generation via ComfyUI and Stable Diffusion WebUI.
 // All processing is local-only, suitable for CUI/FOUO classified content that cannot

@@ -14,7 +14,7 @@
 .NOTES
     Exit Codes: 0=Success, 1603=Fatal error
     Author: Jesse Morgan
-    License: AGPL-3.0-or-later (see LICENSE at the repository root)
+    License: Apache-2.0 (see LICENSE at the repository root)
 #>
 [CmdletBinding()]
 param(

@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // backup_cmd.go - Backup management CLI commands for rigrun (NIST 800-53 CP-9/CP-10).
 //
@@ -58,7 +58,7 @@
 //   - Stored in ~/.rigrun/backups/
 //
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 package cli
 

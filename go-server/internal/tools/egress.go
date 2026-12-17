@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // Package tools provides the agentic tool system for rigrun TUI.
 // egress.go is the AC-4 gate on tools that send their arguments off this

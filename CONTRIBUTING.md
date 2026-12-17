@@ -38,11 +38,11 @@ the toolchains for the others.
 
 > **Mobile has moved.** `rigrun_mobile/` was split into its own repository,
 > [thornveil-ai/rigrun-mobile](https://github.com/thornveil-ai/rigrun-mobile)
-> (AGPL-3.0-or-later, coming-soon beta). Nothing about the mobile app is built,
+> (Apache-2.0, coming-soon beta). Nothing about the mobile app is built,
 > tested or released from this repository any more, and its CI runs there. The
 > reason for the split was not tidiness: the mobile app depended on a
 > non-commercial package (`flutter_llama`, NativeMindNONC) that cannot be
-> distributed under the AGPL, and its release workflows shared the `v*` tag
+> distributed under Apache-2.0, and its release workflows shared the `v*` tag
 > namespace with the desktop release lane.
 
 ---
@@ -313,7 +313,7 @@ Every source file carries an SPDX header:
 
 ```
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 ```
 
 > That identifier is not optional and not a matter of taste: it is what makes a
@@ -411,12 +411,12 @@ CLA and licensing, and a report sent there will be delayed.
 
 ### You must sign the CLA. Nothing merges without it.
 
-**RigRun is licensed under the GNU Affero General Public License v3.0 or later,
+**RigRun is licensed under the Apache License, Version 2.0,
 and that is the only licence it is offered under.** No paid tier, no commercial
-edition. Your contribution ships to everyone under the AGPL, same as the rest.
+edition. Your contribution ships to everyone under Apache-2.0, same as the rest.
 
 The CLA exists so that one party can keep licensing every line — which is what
-makes it possible to move to a later AGPL version, to enforce the AGPL against
+makes it possible to move to a later AGPL version, to enforce Apache-2.0 against
 someone ignoring it, and to grant an exception if that is ever genuinely needed,
 without tracking down everyone who ever sent a patch. Thornveil has no commercial
 offering and is not looking for one; section 3 of the CLA states the commitment

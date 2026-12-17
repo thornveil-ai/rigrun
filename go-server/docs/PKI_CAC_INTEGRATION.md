@@ -1,5 +1,5 @@
 <!-- Copyright (c) 2024-2026 Jesse Morgan -->
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- This line read "Copyright (c) 2024-2026 Thornveil LLC. Proprietary." until -->
 <!-- 2026-08-26 (FINISH.md P0-123). It was a tracked file in an AGPL repository -->
 <!-- asserting the opposite licence, and check-licence.mjs missed it because     -->

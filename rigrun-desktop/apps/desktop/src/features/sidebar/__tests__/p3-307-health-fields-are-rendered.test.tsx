@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // FINISH.md P3-307 — four fields crossed the IPC boundary and this card, which
 // exists to say what works, threw them away on arrival.

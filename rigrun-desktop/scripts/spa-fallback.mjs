@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // Static-export SPA fallback (PR#46 review): /c/{id} is a client-side
 // virtual route with no exported file behind it. Static hosts (the GitHub

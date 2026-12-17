@@ -1,6 +1,6 @@
 // @ts-check
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // The evidence contract: a collector may not state a fact it did not observe.
 //

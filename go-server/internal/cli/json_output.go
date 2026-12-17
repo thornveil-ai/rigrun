@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // json_output.go - JSON output support for IL5 SIEM integration.
 //
@@ -7,7 +7,7 @@
 // to support AU-6 (automated audit review) and SI-4 (system monitoring).
 //
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 package cli
 
 import (

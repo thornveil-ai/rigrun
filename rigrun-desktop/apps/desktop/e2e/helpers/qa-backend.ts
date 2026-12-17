@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // The backend the QA configs start, and the two things every QA spec has to do
 // with it: check who answered, and point the app at it.

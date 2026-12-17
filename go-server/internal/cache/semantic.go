@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 // Package cache provides caching functionality for the rigrun TUI application.
 // This file implements semantic caching with cosine similarity for query matching.

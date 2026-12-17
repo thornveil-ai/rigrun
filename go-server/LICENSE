@@ -1,7 +1,7 @@
 RigRun — Go backend
 Copyright (C) 2024-2026 Jesse Morgan
 
-Licensed under the GNU Affero General Public License, version 3 or later.
-SPDX-License-Identifier: AGPL-3.0-or-later
+Licensed under the Apache License, Version 2.0.
+SPDX-License-Identifier: Apache-2.0
 
 See LICENSE in the repository root for the complete licence text.

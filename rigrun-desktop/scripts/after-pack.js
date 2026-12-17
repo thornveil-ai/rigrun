@@ -1,5 +1,5 @@
 // Copyright (c) 2024-2026 Jesse Morgan
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 //
 // electron-builder `afterPack` hook. Verifies THIRD_PARTY_NOTICES.txt is
 // PHYSICALLY PRESENT in the packaged output, byte-identical to what
