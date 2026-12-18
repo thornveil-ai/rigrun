@@ -97,7 +97,7 @@
     "@floating-ui/dom": "^1.8.0",
     "@mlc-ai/web-llm": "^0.2.81",
     "@radix-ui/react-slot": "^1.2.4",
-    "@sentry/react": "^10.43.0",
+    "@sentry/react": "^11.27.0",
     "@tanstack/react-virtual": "^3.13.22",
     "@tiptap/extension-placeholder": "^3.19.0",
     "@tiptap/pm": "^3.19.0",
