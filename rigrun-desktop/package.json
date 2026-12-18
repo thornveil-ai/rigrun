@@ -158,7 +158,7 @@
     "jsdom": "^28.1.0",
     "mermaid": "^11.12.3",
     "openapi-typescript": "^7.13.0",
-    "pdfjs-dist": "^5.4.149",
+    "pdfjs-dist": "^6.5.438",
     "png-to-ico": "^3.0.1",
     "postcss": "^8.4.0",
     "prettier": "^3.2.0",
