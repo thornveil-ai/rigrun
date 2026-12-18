@@ -1,0 +1,62 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# FINISH.md P0-690 — a Windows clone of this repository is not the tree the
+# maintainer builds from, and the difference is invisible until a test reads a
+# source file.
+#
+# WHAT WAS MEASURED, 2026-09-15, at 5783a47d
+# ------------------------------------------
+# Git for Windows ships `core.autocrlf=true` in its SYSTEM config. This
+# repository carried no .gitattributes, so nothing overrode it. A fresh
+# `git clone file:///C:/rigrun` on this workstation produced:
+#
+#     scanned=2236  crlf_files_converted=2219
+#
+# i.e. 99.2% of the tracked tree checked out with CRLF line endings, while the
+# maintainer's own working tree at C:\rigrun is LF throughout. Two clones of
+# one commit, different bytes.
+#
+# That is not cosmetic here, because this repository's characteristic test
+# shape reads a source file and asserts on a multi-line literal. One example,
+# from the fresh clone, verbatim:
+#
+#     × the Go source still calls the alias a compatibility shim, not a memory layer
+#       AssertionError: expected '// Copyright (c) 2024-2026 Jesse Morg…'
+#                       to contain 'compatibility\n\t// alias, NOT a memo…'
+#
+# The source says exactly that. `\r\n\t` does not contain `\n\t`, so the
+# assertion failed on a byte the contributor never typed and cannot see.
+# Normalising the clone to LF turned that file from 1 failed to 11 passed with
+# no other change.
+#
+# WHY CI DID NOT CATCH IT, WHICH IS THE PART THAT MATTERS
+# -------------------------------------------------------
+# Every desktop lane in .github/workflows/ runs on ubuntu-latest, where git
+# checks out LF regardless. So this defect is structurally invisible to CI and
+# visible only on the machine of a Windows contributor — the person least able
+# to tell "I broke it" from "it was already broken", and the exact reader
+# CONTRIBUTING.md's preamble says it is written for.
+#
+# eol=lf rather than eol=native: the assertions above are `\n` in TypeScript
+# and Go string literals, so LF is the format this repository's own tests
+# require. Nothing in the index changes — autocrlf already stored LF there —
+# so this file changes what a CHECKOUT produces, not what a commit stores.
+
+* text=auto eol=lf
+
+# Read by cmd.exe, which wants CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Byte-exact fixtures. A patch whose line endings are normalised is a patch
+# that no longer applies, and `text=auto` would do that silently.
+*.diff -text
+*.patch -text
+
+# Binary: no diff, no merge, no eol conversion.
+*.png binary
+*.bmp binary
+*.ico binary
+*.pptx binary
+*.bin binary

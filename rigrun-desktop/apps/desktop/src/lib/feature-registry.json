@@ -1,0 +1,596 @@
+{
+  "features": [
+    {
+      "id": "install-uninstall",
+      "name": "Install and uninstall",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/electron-builder.yml",
+      "surfaces": [],
+      "openWork": null
+    },
+    {
+      "id": "setup-wizard",
+      "name": "Setup wizard",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/src/app/onboarding.tsx",
+      "surfaces": ["onboarding:local", "onboarding:routing:local"],
+      "openWork": null
+    },
+    {
+      "id": "chat-local",
+      "name": "Chat with a local model, streaming, stop",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/useStreamingChat.ts",
+      "surfaces": ["sidebar:new-chat"],
+      "openWork": null
+    },
+    {
+      "id": "auto-model-picker",
+      "name": "Auto model choice and model picker",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/components/model-selector.tsx",
+      "surfaces": ["composer:model-selector"],
+      "openWork": null
+    },
+    {
+      "id": "conversations-manage",
+      "name": "Conversations: rename, star, archive, delete, select mode, folders",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/conversation-list.tsx",
+      "surfaces": [
+        "toggle-menu:add-to-folder",
+        "header:rename",
+        "header:star",
+        "context-menu:pin",
+        "context-menu:archive",
+        "context-menu:rename",
+        "context-menu:delete",
+        "context-menu:move-to-folder",
+        "context-menu:move-to-project"
+      ],
+      "openWork": null
+    },
+    {
+      "id": "search-keyword-semantic",
+      "name": "Search: keyword and semantic",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/components/ConversationSearch.tsx",
+      "surfaces": ["sidebar:search"],
+      "openWork": null
+    },
+    {
+      "id": "regenerate-branches",
+      "name": "Regenerate and branches",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/components/branch-navigator.tsx",
+      "surfaces": ["chat:branches"],
+      "openWork": null
+    },
+    {
+      "id": "attachments-vision",
+      "name": "File and photo attach (vision)",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/services/file-upload-service.ts",
+      "surfaces": ["toggle-menu:add-files"],
+      "openWork": null
+    },
+    {
+      "id": "memory-across-chats",
+      "name": "Memory across chats",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/settings/memory-facts-panel.tsx",
+      "surfaces": ["settings:capabilities:memory"],
+      "openWork": null
+    },
+    {
+      "id": "tools-sandbox",
+      "name": "Tools: code execution in a container",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "go-server/internal/sandbox/manager.go",
+      "surfaces": ["toggle-menu:tools", "settings:capabilities:code-exec"],
+      "openWork": null
+    },
+    {
+      "id": "tool-approvals",
+      "name": "Tool approvals and three-way setting",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/settings/tool-approval-settings.tsx",
+      "surfaces": ["settings:capabilities:tool-approvals", "composer:tool-approval-chip"],
+      "openWork": null
+    },
+    {
+      "id": "air-gapped-mode",
+      "name": "Air-gapped mode",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/hooks/use-air-gapped.ts",
+      "surfaces": ["sidebar:air-gapped", "settings:routing:paranoid"],
+      "openWork": null
+    },
+    {
+      "id": "web-search",
+      "name": "Web search",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "go-server/internal/tools/web.go",
+      "surfaces": ["toggle-menu:web-search", "settings:capabilities:web-search"],
+      "openWork": null
+    },
+    {
+      "id": "research-quick-standard",
+      "name": "Research, Quick and Standard",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "go-server/internal/research/pipeline.go",
+      "surfaces": ["toggle-menu:research", "composer:research-depth:quick", "composer:research-depth:standard"],
+      "openWork": null
+    },
+    {
+      "id": "confidence-check",
+      "name": "Check answer (confidence)",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/components/confidence-check.tsx",
+      "surfaces": ["chat:confidence-check"],
+      "openWork": null
+    },
+    {
+      "id": "artifacts",
+      "name": "Artifacts: create, preview, list",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/artifacts/artifacts-gallery.tsx",
+      "surfaces": ["sidebar:artifacts", "settings:capabilities:artifacts"],
+      "openWork": null
+    },
+    {
+      "id": "export-import",
+      "name": "Export and import a chat (JSON, Markdown, PDF)",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/export-dialog.tsx",
+      "surfaces": ["header:export", "context-menu:export", "sidebar:import"],
+      "openWork": null
+    },
+    {
+      "id": "projects-instructions",
+      "name": "Projects with custom instructions",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/projects/project-dashboard.tsx",
+      "surfaces": ["sidebar:projects", "projects:instructions"],
+      "openWork": null
+    },
+    {
+      "id": "templates-styles",
+      "name": "Templates and styles",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/template-picker.tsx",
+      "surfaces": ["toggle-menu:use-style", "context-menu:use-as-template"],
+      "openWork": null
+    },
+    {
+      "id": "core-settings",
+      "name": "Settings: General, Capabilities, Backend, Models, Routing, Account, Privacy, Usage, About",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/settings-dialog.tsx",
+      "surfaces": [
+        "settings-tab:general",
+        "settings-tab:capabilities",
+        "settings-tab:backend",
+        "settings-tab:models",
+        "settings-tab:routing",
+        "settings-tab:account",
+        "settings-tab:privacy",
+        "settings-tab:usage",
+        "settings-tab:about"
+      ],
+      "openWork": null
+    },
+    {
+      "id": "hardware-detection",
+      "name": "Hardware detection and model fit warnings",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "go-server/internal/detect/detect.go",
+      "surfaces": ["settings:models:local"],
+      "openWork": null
+    },
+    {
+      "id": "audit-log",
+      "name": "Audit log written for each action",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "go-server/internal/security/audit.go",
+      "surfaces": [],
+      "openWork": null
+    },
+    {
+      "id": "encrypted-chat-files",
+      "name": "Encrypted chat files",
+      "tier": "core",
+      "limit": "Conversation files (chat/*.json) are encrypted at rest (ENC:), while semantic memory facts (memory/vectors.json) and uploaded attachments (files/<id>/file_*.txt) sit beside them in plain text under ~/.rigrun/.",
+      "startingFile": "go-server/internal/chat/store.go",
+      "surfaces": [],
+      "openWork": {
+        "number": 24,
+        "anchor": "open-work-24-encrypt-memory-and-uploads",
+        "state": "Conversation files under ~/.rigrun/chat/*.json are encrypted at rest (ENC:), while semantic memory facts (memory/vectors.json) and uploaded attachments (files/<id>/file_*.txt) are stored in plain text.",
+        "doneMeans": "Encrypt memory/vectors.json and uploaded files under ~/.rigrun/files/ at rest with the same local encryption key, verify no remembered fact or upload content appears in plain text on disk, and migrate existing plain-text files cleanly on upgrade.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "quit-container-cleanup",
+      "name": "Quit cleans up containers",
+      "tier": "core",
+      "limit": "",
+      "startingFile": "rigrun-desktop/electron/main/quit-lifecycle.ts",
+      "surfaces": [],
+      "openWork": null
+    },
+    {
+      "id": "build-agentic",
+      "name": "Build (agentic)",
+      "tier": "preview",
+      "limit": "Preview. Tested with large models and a cloud planner. Not yet proven on a 16 GB card with local models only.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/orchestrator/OrchestratorPanel.tsx",
+      "surfaces": ["toggle-menu:build", "settings-tab:agentic"],
+      "openWork": {
+        "number": 1,
+        "anchor": "open-work-1-build-agentic",
+        "state": "Driven by the owner with Gemma 4 MoE, Muse Glimmer, and Qwen 3.8 as workers and a cloud API model as the architect. Not yet recorded on the launch build, on a 16 GB card, or with a local architect.",
+        "doneMeans": "Record the cloud-architect run on the launch build, then record a build with every role local and state the smallest hardware it completes on.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "research-deep",
+      "name": "Research at the Deep setting",
+      "tier": "preview",
+      "limit": "Preview. Quick and Standard research are proven across two waves; Deep runs three waves and has not been completed in review.",
+      "startingFile": "go-server/internal/research/pipeline.go",
+      "surfaces": ["composer:research-depth:deep"],
+      "openWork": {
+        "number": 2,
+        "anchor": "open-work-2-research-deep",
+        "state": "Quick and Standard work across two waves in the built app. Deep (three waves) has not been run to completion.",
+        "doneMeans": "Complete one Deep research run to a finished report on a 16 GB card and record the stage timings.",
+        "size": "Small"
+      }
+    },
+    {
+      "id": "cloud-models",
+      "name": "Cloud models (API key routing)",
+      "tier": "preview",
+      "limit": "Preview. Used as a Build planner; chat routing modes, cost display, and network egress with a cloud key have not been verified in review.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/settings-models-tab.tsx",
+      "surfaces": [
+        "settings:models:cloud-routing",
+        "settings:routing:cloud-tiers",
+        "onboarding:routing:cloud",
+        "onboarding:routing:auto"
+      ],
+      "openWork": {
+        "number": 3,
+        "anchor": "open-work-3-cloud-models",
+        "state": "The owner has used a cloud API model as the Build architect. Chat routing in Auto and Cloud modes, the spend display, and packet captures with a key configured are unproven.",
+        "doneMeans": "With an API key configured: record a cloud answer, the displayed cost, and a packet capture showing only that provider was contacted; then turn Air-gapped mode on and prove nothing is sent.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "skills",
+      "name": "Skills (documents, slides, sheets)",
+      "tier": "preview",
+      "limit": "Preview. Skill instructions load in Settings, but no built-in document, slide, or spreadsheet skill has been driven to a finished file in review.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/settings-skills-tab.tsx",
+      "surfaces": ["settings-tab:skills", "sidebar:customize", "settings:capabilities:skills"],
+      "openWork": {
+        "number": 4,
+        "anchor": "open-work-4-skills",
+        "state": "The Skills tab and custom skill editor open cleanly, but no built-in skill was driven end to end to a generated file in review.",
+        "doneMeans": "Enable a skill, drive a prompt to a finished output file in the built app, and verify that turning the skill off removes its prompt injection.",
+        "size": "Small"
+      }
+    },
+    {
+      "id": "code-mode",
+      "name": "Code Mode",
+      "tier": "preview",
+      "limit": "Preview. The Code Mode side panel opens, but planning, diff review, and applying an edit have not been worked through end to end.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/components/code-mode-panel.tsx",
+      "surfaces": ["toggle-menu:code-mode"],
+      "openWork": {
+        "number": 5,
+        "anchor": "open-work-5-code-mode",
+        "state": "Opened in review; a full plan-review-apply cycle was not worked through on the packaged build.",
+        "doneMeans": "Submit a coding task through Code Mode, review the generated plan and diff, and apply the file edit in the built app.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "share",
+      "name": "Share",
+      "tier": "preview",
+      "limit": "Preview. Share links open only on this computer by default and have not been verified across a second machine.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/share-dialog.tsx",
+      "surfaces": ["header:share", "context-menu:share"],
+      "openWork": {
+        "number": 6,
+        "anchor": "open-work-6-share",
+        "state": "The Share dialog mints and revokes links on localhost, stating that local links do not leave this computer. Opening a shared conversation in a browser and across LAN/Remote mode has not been driven.",
+        "doneMeans": "Open a shared link in a browser (with and without password protection), verify replaced branches and thinking traces stay excluded, and test across a LAN server.",
+        "size": "Small"
+      }
+    },
+    {
+      "id": "elite-pool-training",
+      "name": "Elite: training and the model pool",
+      "tier": "experimental",
+      "limit": "Experimental. Screens open, but model-pool residency and adapter training runs have never been driven end to end.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/elite/EliteDashboard.tsx",
+      "surfaces": ["settings-tab:elite"],
+      "openWork": {
+        "number": 7,
+        "anchor": "open-work-7-elite-pool-training",
+        "state": "The Models and Training screens open; no adapter training job or multi-model residency swap was started in review.",
+        "doneMeans": "Start one adapter training run, let it finish, load the resulting adapter, and answer a chat message with it.",
+        "size": "Large"
+      }
+    },
+    {
+      "id": "image-generation",
+      "name": "Image generation",
+      "tier": "experimental",
+      "limit": "Experimental. Only the empty state has been tested; needs a local image server that RigRun does not bundle.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/chat/components/imagegen-prompt-panel.tsx",
+      "surfaces": ["toggle-menu:image-gen"],
+      "openWork": {
+        "number": 8,
+        "anchor": "open-work-8-image-generation",
+        "state": "Only the honest empty state was seen in review; requires an external local image server.",
+        "doneMeans": "Generate an image from a prompt against a documented local image engine and verify gallery history reload.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "voice-input",
+      "name": "Voice input",
+      "tier": "experimental",
+      "limit": "Experimental. Only the empty state has been tested; needs a local speech-to-text engine that RigRun does not bundle.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/settings/voice-settings.tsx",
+      "surfaces": ["settings:capabilities:voice", "composer:voice-input"],
+      "openWork": {
+        "number": 9,
+        "anchor": "open-work-9-voice-input",
+        "state": "Only the empty state was seen in review; requires a local speech-to-text binary and model.",
+        "doneMeans": "Dictate a message in the built app using a documented local speech engine and send the transcribed text.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "remote-shared-modes",
+      "name": "Remote and Shared modes",
+      "tier": "experimental",
+      "limit": "Experimental. Connecting to a remote HTTPS server or a shared LAN server has not been tested across two machines.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/settings-backend-tab.tsx",
+      "surfaces": ["onboarding:remote", "onboarding:shared", "settings:backend:remote", "settings:backend:shared"],
+      "openWork": {
+        "number": 10,
+        "anchor": "open-work-10-remote-shared-modes",
+        "state": "Setup and Settings offer Remote (HTTPS + bearer token) and Shared (LAN server). Neither was driven across two machines.",
+        "doneMeans": "Run two machines — one serving, one connected — and complete a conversation in both Remote and Shared modes.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "discovery-probes",
+      "name": "Discovery: probe the LAN or tailnet",
+      "tier": "experimental",
+      "limit": "Experimental. Opt-in controls are verified, but live LAN and tailnet sweeps against a second machine have not been run in review.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/discovery/discovery-ledger.tsx",
+      "surfaces": ["settings-tab:discovery"],
+      "openWork": {
+        "number": 11,
+        "anchor": "open-work-11-discovery-probes",
+        "state": "Opt-in gating and Air-gapped refusal are proven; live LAN and tailnet probe sweeps were not pressed against a second machine.",
+        "doneMeans": "Run a probe that discovers a second machine and lists its answering models truthfully, and run one on an empty network that reports none found.",
+        "size": "Small"
+      }
+    },
+    {
+      "id": "connectors",
+      "name": "Connectors",
+      "tier": "experimental",
+      "limit": "Experimental. Built-in connectors are placeholders and custom MCP server entries are not yet wired into chat.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/settings-connectors-tab.tsx",
+      "surfaces": ["settings-tab:connectors"],
+      "openWork": {
+        "number": 12,
+        "anchor": "open-work-12-connectors",
+        "state": "The Connectors tab opens with placeholder cards and custom MCP configuration storage; nothing was connected to chat in review.",
+        "doneMeans": "Wire one MCP connector end to end in a conversation and prove Air-gapped mode blocks external connector calls.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "custom-rolling-memory",
+      "name": "Your own memory server",
+      "tier": "experimental",
+      "limit": "Experimental. Pointing RigRun at a separate Rolling Memory server URL has not been tested end to end.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/sidebar/settings-backend-tab.tsx",
+      "surfaces": ["settings:backend:custom-memory"],
+      "openWork": {
+        "number": 13,
+        "anchor": "open-work-13-custom-rolling-memory",
+        "state": "Settings > Backend > Advanced allows an explicit Conversation Memory URL. Never driven in review.",
+        "doneMeans": "Configure a custom Rolling Memory server, verify long-chat summarisation against it, and verify the degraded banner when that server is stopped.",
+        "size": "Small"
+      }
+    },
+    {
+      "id": "automatic-updates",
+      "name": "Automatic updates",
+      "tier": "experimental",
+      "limit": "Experimental. Background update delivery cannot work until releases are public and installers are code-signed.",
+      "startingFile": "rigrun-desktop/electron/main/updater.ts",
+      "surfaces": ["settings:backend:auto-updates"],
+      "openWork": {
+        "number": 14,
+        "anchor": "open-work-14-automatic-updates",
+        "state": "Air-gapped blocking and the manual check button work, but end-to-end self-update requires a public release feed and a signed installer.",
+        "doneMeans": "Upgrade a signed install from one published release to the next and verify signature validation.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "agentic-ui-qa",
+      "name": "Check an interface (Agentic UI QA)",
+      "tier": "experimental",
+      "limit": "Experimental. The automated UI screenshot and local-model critique runner in Agentic settings has never been driven in review.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/orchestrator/OrchestratorPanel.tsx",
+      "surfaces": ["settings:agentic:qa-panel"],
+      "openWork": {
+        "number": 15,
+        "anchor": "open-work-15-agentic-ui-qa",
+        "state": "Settings > Agentic includes a Check an interface form that drives screenshots and multimodal review against a project folder; never run in review.",
+        "doneMeans": "Run Check an interface against a sample web app in the packaged build and verify the phase progress and final report.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "project-documents",
+      "name": "Project context documents",
+      "tier": "experimental",
+      "limit": "Experimental. Custom project instructions work, but uploading context files into a project was not driven in review.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/features/projects/project-document-uploader.tsx",
+      "surfaces": ["projects:documents"],
+      "openWork": {
+        "number": 16,
+        "anchor": "open-work-16-project-documents",
+        "state": "Project custom instructions were proven in chat, while the Documents tab and file uploader inside a project were not exercised in review.",
+        "doneMeans": "Upload text and code documents to a project, inspect the assembled context preview, and verify chats inside the project use those files.",
+        "size": "Small"
+      }
+    },
+    {
+      "id": "account-api-keys",
+      "name": "Personal API keys",
+      "tier": "experimental",
+      "limit": "Experimental. Creating and authenticating with scoped local server API keys in Account settings has not been driven end to end.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/components/auth/APIKeyManager.tsx",
+      "surfaces": ["settings:account:api-keys"],
+      "openWork": {
+        "number": 17,
+        "anchor": "open-work-17-account-api-keys",
+        "state": "The Create API Key form in Settings > Account opens and closes cleanly, but minting a scoped key and calling the server with it was not driven in review.",
+        "doneMeans": "Create a scoped key in the built app, call the local API with it, verify out-of-scope routes are refused, and revoke the key.",
+        "size": "Small"
+      }
+    },
+    {
+      "id": "macos-linux-builds",
+      "name": "macOS and Linux",
+      "tier": "experimental",
+      "limit": "Experimental. Packaging scripts exist, but only the Windows installer has been built and driven end to end.",
+      "startingFile": "rigrun-desktop/electron-builder.yml",
+      "surfaces": [],
+      "openWork": {
+        "number": 18,
+        "anchor": "open-work-18-macos-linux-builds",
+        "state": "Build and packaging configurations exist for macOS and Linux, but neither installer was built or run in review.",
+        "doneMeans": "Build the installer, install on a clean machine, reach a first local answer, run a containerised tool, and quit cleanly on both macOS and Linux.",
+        "size": "Large"
+      }
+    },
+    {
+      "id": "no-engine-install",
+      "name": "A PC with no model engine",
+      "tier": "experimental",
+      "limit": "Experimental. Setup offers to download and install the model engine, but every review machine already had it installed.",
+      "startingFile": "rigrun-desktop/electron/main/ollama-manager.ts",
+      "surfaces": [],
+      "openWork": {
+        "number": 19,
+        "anchor": "open-work-19-no-engine-install",
+        "state": "The setup wizard offers to download, verify, and install the model engine when none is present; never exercised on a clean machine without one.",
+        "doneMeans": "On a clean PC with no model engine installed, let setup install the engine, download a model, and answer a first chat message.",
+        "size": "Medium"
+      }
+    },
+    {
+      "id": "no-docker-fallback",
+      "name": "A PC with no container runtime",
+      "tier": "experimental",
+      "limit": "Experimental. Tool behaviour on a machine with no container runtime installed has not been driven on the final build.",
+      "startingFile": "go-server/internal/sandbox/manager.go",
+      "surfaces": [],
+      "openWork": {
+        "number": 20,
+        "anchor": "open-work-20-no-docker-fallback",
+        "state": "Code tools run inside containers when a container runtime is present; behaviour without one was not driven end to end on the launch candidate.",
+        "doneMeans": "On a machine with no container runtime, verify tools state plainly why containerised execution is unavailable and never run code on the host unasked.",
+        "size": "Small"
+      }
+    },
+    {
+      "id": "other-gpus-cpu-only",
+      "name": "Other graphics cards and CPU-only",
+      "tier": "experimental",
+      "limit": "Experimental. Live review ran on one 16 GB AMD card; NVIDIA, Intel, Apple Silicon, and CPU-only sizing rely on tables and limited tests.",
+      "startingFile": "go-server/internal/detect/modelfit.go",
+      "surfaces": [],
+      "openWork": {
+        "number": 21,
+        "anchor": "open-work-21-other-gpus-cpu-only",
+        "state": "Packaged desktop review ran on one 16 GB AMD Radeon RX 9070 XT (plus CPU-only evaluation on the same host). NVIDIA, Intel Arc, and Apple Silicon tiers come from catalogue footprints rather than live installer runs.",
+        "doneMeans": "Measure each hardware tier on real NVIDIA, Intel, Apple Silicon, and low-RAM CPU-only machines and record the detected memory and selected model.",
+        "size": "Small each"
+      }
+    },
+    {
+      "id": "translations",
+      "name": "Translations",
+      "tier": "experimental",
+      "limit": "Experimental. English-only at launch by owner decision; locale bundles and right-to-left support stay in the tree switched off.",
+      "startingFile": "rigrun-desktop/apps/desktop/src/lib/i18n.ts",
+      "surfaces": [],
+      "openWork": {
+        "number": 22,
+        "anchor": "open-work-22-translations",
+        "state": "English-only at launch by owner decision. Arabic locale files and right-to-left layout support remain in the codebase, switched off.",
+        "doneMeans": "Complete and review a locale end to end, re-enable the language selector for it, and drive onboarding, chat, tools, and Settings in that language.",
+        "size": "Medium each"
+      }
+    },
+    {
+      "id": "compliance-toolkit",
+      "name": "Compliance toolkit (DoD posture, classification chrome, compliance CLI)",
+      "tier": "experimental",
+      "limit": "Experimental. Built with federal controls in mind; not assessed or certified. Classification chrome, DoD posture, and the compliance CLI need an owner.",
+      "startingFile": "go-server/internal/cli/cli.go",
+      "surfaces": ["compliance:dod-posture", "compliance:footer", "settings:capabilities:fips-status"],
+      "openWork": {
+        "number": 23,
+        "anchor": "open-work-23-compliance-toolkit",
+        "state": "The compliance toolkit needs an owner. Built with federal controls in mind; not assessed or certified. The CLI commands, classification chrome, DoD-posture build flag, and design notes under docs/compliance/ remain in the tree unverified end to end.",
+        "doneMeans": "Adopt ownership of the compliance CLI, DoD-posture UI chrome, and design notes under docs/compliance/; drive each control and CLI check end to end against a live server and publish an independent verification record.",
+        "size": "Large"
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+# RigRun — professional AI chat platform
+# AGPL-3.0-or-later (see /LICENSE). 4 trade-secret-grade subsystems still take
+# admin review on change; that is a review policy, not a licence.
+#
+# This line read "Proprietary, private. 4 trade-secret subsystems. IL5 ATO
+# pending." until 2026-08-26 (FINISH.md P0-123). Two of those three claims were
+# false the moment the repository became AGPL, and the third names an
+# authorization nobody has applied for. check-licence.mjs did not catch it: its
+# RULE 1 matched an SPDX token and this was ordinary English. RULE 1 reads prose
+# now too, and on its first run it found a fourth file nobody had noticed --
+# go-server/deploy/sccm/Install-Rigrun.ps1.
+
+# WAVE 64 (FINISH.md P0-2122). Every owner below was an @thornveil-ai team
+# until 2026-09-20. check-publication-readiness.mjs measured all three teams
+# as having NO ACCESS to the repository, and GitHub reports that as silence:
+# it requests no review and raises no error, so this file described a review
+# policy that did not run. Publication moves to a PERSONAL account, where an
+# organisation team cannot exist at all, so the lines could only get worse.
+# One owner who resolves beats twelve who do not.
+
+# Default owner
+* @jeranaias
+
+# Trade-secret subsystems — admin review required
+/go-server/internal/router/router.go            @jeranaias
+/go-server/internal/router/router_v2.go         @jeranaias
+/go-server/internal/router/classify.go          @jeranaias
+/go-server/internal/router/thinking.go          @jeranaias
+/go-server/internal/security/spillage.go        @jeranaias
+/go-server/internal/confidence/                 @jeranaias
+
+# NIST 800-53 implementations — security team owns
+/go-server/internal/security/                   @jeranaias
+/go-server/internal/auth/                       @jeranaias
+/go-server/internal/classification/             @jeranaias
+
+# Go backend broader
+/go-server/                                     @jeranaias
+
+# Electron desktop
+/rigrun-desktop/                                @jeranaias
+/rigrun-desktop/electron/main/                  @jeranaias
+/rigrun-desktop/scripts/extract-cert-pins.mjs   @jeranaias
+
+# Flutter mobile moved to its own repository at the split (FINISH.md P5-9).
+# Ownership for it is declared in that repository's own CODEOWNERS.
+
+# Pyros integration
+/rigrun-desktop/electron/main/pyros-process.ts  @jeranaias
+
+# Research + artifacts subsystems
+/go-server/internal/research/                   @jeranaias
+/go-server/internal/sandbox/                    @jeranaias
+
+# Module path, license, release
+/go-server/go.mod                               @jeranaias
+/LICENSE                                         @jeranaias
+/.github/workflows/                             @jeranaias

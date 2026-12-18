@@ -1,0 +1,46 @@
+// Copyright (c) 2024-2026 Jesse Morgan
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// THE GO HALF OF THE LEXER-DESYNC FIXTURE — FINISH.md P3-1826.
+//
+// homework-gate's Go extractor paired a double quote with a double quote and a
+// backtick with a backtick, and did not know Go has a THIRD literal form. A
+// RUNE holding a quote is ordinary Go — this tree writes `case ch == '"':` in
+// its own JSON scanner and `r == '"' || r == '<'` in an artifact handler — and
+// `stripGoComments` correctly leaves a rune alone, so the regex downstream met
+// a lone double quote in code position and opened a span on it. Everything
+// after it in the file was then read inside-out.
+//
+// Measured before the fix: 5 files, 368 literals mispaired, 202 whose text
+// reached classify() in no form at all. Two of the five are HTTP handlers.
+//
+// `.go.txt`, not `.go`: file-census.mjs claims `.txt` as prose, so no gate
+// reads this as source and the errand below cannot be taken for product copy.
+//
+// Its only reader is
+// tools/qa/__tests__/p3-1826-the-string-lexer-does-not-lose-the-file.test.ts.
+
+package fixture
+
+// BEFORE the trigger. A quote-pairing regex still sees this one.
+const beforeTrigger = "go-before: this string is visible to any scanner"
+
+// THE TRIGGER — a rune literal holding a double quote.
+func isQuote(r rune) bool {
+	return r == '"' || r == '`' || r == '\''
+}
+
+// AFTER the trigger. A quote-pairing regex has lost the file by here.
+const goErrand = "go-after: open a terminal and run ollama serve to continue"
+
+// A RAW string, which must come back with its contents intact.
+const goRaw = `go-raw: a raw string with a " double quote inside it`
+
+// A comment ledger. This must NEVER be reported:
+// const removed = "go-ghost: open a terminal and run ollama serve"
+
+/* A block comment holding the same ghost, for the other comment form:
+const alsoRemoved = "go-block-ghost: open a terminal and run ollama serve"
+*/
+
+const goLast = "go-last: the final literal, reached only if the scan stayed in step"

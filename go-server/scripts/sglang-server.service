@@ -1,0 +1,55 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# SGLang server for Gemma 4 31B (dense flagship, Apache-2.0).
+# Port 8090 — secondary engine (Triton int4 path).
+#
+# NOTE: --model-path must point at the Gemma 4 build actually present on the
+# host (GPTQ-Int4 or equivalent). Update the path/quantization to match the
+# deployed weights before enabling this unit.
+#
+# KEY DISCOVERY: --quantization moe_wna16 routes GPTQ MoE through Triton
+# instead of broken Marlin kernels on SM_120 (Blackwell).
+#
+# NOTE: Cannot run simultaneously with llama-server (both need ~80GB VRAM).
+# Use switch-engine.sh for mode-switch orchestration.
+
+[Unit]
+Description=RigRun SGLang Server (MTP Speculative Decoding)
+After=network.target
+Conflicts=llama-server.service llama-embed.service llama-rerank.service llama-classify.service llama-vision.service
+
+[Service]
+Type=simple
+User=exx
+Group=exx
+WorkingDirectory=/opt/rigrun
+Environment=CUDA_VISIBLE_DEVICES=0
+Environment=CUDA_HOME=/usr/local/cuda-13.0
+Environment=PATH=/usr/local/cuda-13.0/bin:/opt/rigrun-venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=TORCH_CUDA_ARCH_LIST=12.0
+
+ExecStart=/opt/rigrun-venv/bin/python -m sglang.launch_server \
+    --model-path /models/gemma4-31b \
+    --port 8090 \
+    --host 0.0.0.0 \
+    --quantization moe_wna16 \
+    --dtype bfloat16 \
+    --attention-backend triton \
+    --disable-radix-cache \
+    --context-length 131072 \
+    --mem-fraction-static 0.88 \
+    --max-running-requests 8
+
+ExecStop=/bin/kill -TERM $MAINPID
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=600
+TimeoutStopSec=30
+
+# Resource limits
+LimitNOFILE=65535
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

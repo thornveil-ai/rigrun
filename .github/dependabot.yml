@@ -1,0 +1,60 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# FINISH.md P3-178 (5). This file did not exist, in an Electron application
+# with 1,199 npm packages, while the desktop-scaffolding stage document named
+# Dependabot as THE mitigation for Chromium CVEs reaching the app through
+# Electron. A control that is documented and absent is worse than one that was
+# never claimed: the reader stops looking.
+#
+# That document is quoted rather than linked on purpose. It lives under
+# /docs/stages/, which is gitignored, so a path here would send every reader of
+# this repository to a file they cannot open -- which check-dangling-refs rule 2
+# refuses, and rightly: the claim is what matters and it is stated above.
+#
+# SCOPE, and why it is three ecosystems rather than every manifest in the tree.
+# Each entry below points at a directory that actually contains a manifest
+# this repository builds from. Pointing an ecosystem at a directory with no
+# manifest is not inert -- Dependabot raises a configuration error on the
+# repository and the whole file stops running, which would reproduce the
+# absence this entry exists to end.
+#
+# WEEKLY, not daily: this is a single-maintainer project, and a bot that opens
+# more pull requests than one person can read is a bot whose notifications get
+# muted. `open-pull-requests-limit` is the same judgement in numeric form.
+#
+# GROUPED minor and patch updates: an Electron app's transitive tree moves
+# constantly, and one PR per bump would bury the security updates this file is
+# for. Majors stay ungrouped so a breaking change arrives alone and readable.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /rigrun-desktop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: gomod
+    directory: /go-server
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # The workflows themselves. An unpinned third-party action is the supply-chain
+  # surface a dependency bot exists to watch, and it is invisible to both
+  # ecosystems above.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

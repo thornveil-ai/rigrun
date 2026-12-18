@@ -1,0 +1,153 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+# P3-19: the default `npm run e2e` feature suite gets its own dev server on
+# 3460 out of its own distDir, so it never shares the app server on 3456.
+.next-e2e/
+# P1-27: crawl-only build dirs (own next-dev lock / own static export) so QA
+# can run while the app is running. See next.config.mjs and scripts/qa-build.mjs.
+.next-reachability/
+# P1-38: the wired-surface checks get a SECOND dev server so the crawl cannot
+# starve them; a different distDir is a different dev lock.
+.next-reachability-surfaces/
+# P0-61: the dev server deliberately pointed at a NON-default backend
+# (playwright.backend-isolation.config.ts). Same reason as the three above: its
+# own distDir is its own dev lock, so it runs while the app is running on 3456.
+.next-backend-isolation/
+out-qa/
+# P0-242: the GitHub Pages demo export, built with NEXT_PUBLIC_DEMO_MODE=true
+# into its own directory for the same reason out-qa/ has one — so driving the
+# published demo does not overwrite the out/ that electron-builder packages.
+# Enumerated like out-qa/ rather than globbed, because out/ must NOT be
+# ignored (see the note below) and `out*/` would swallow it.
+out-demo/
+# NOTE: out/ is NOT gitignored — electron-builder uses .gitignore as a
+# filter and was silently stripping out/_next/ from the asar, causing a
+# white screen in production.  The out/ directory is rebuilt by
+# `next build` before every `electron-builder` invocation anyway.
+
+# Electron build outputs
+# NOTE: dist-electron/ is NOT gitignored for the same reason as out/.
+dist/
+release/
+
+# ...and any SUFFIXED release directory. FINISH.md P0-118.
+#
+# `release/` is the electron-builder `directories.output`, so it is the name a
+# normal build writes to and the only one this file used to know about. It is
+# not the only name that gets used: a packaging run that wants to keep the
+# previous build around writes somewhere like `release-p0121/`, which shares no
+# path component with `release/` and was therefore NOT ignored.
+#
+# Measured while this rule was being written: `rigrun-desktop/release-p0121/`
+# held 245 MB across 67 untracked-and-unignored files -- the whole Electron
+# runtime, every locale .pak, icudtl.dat, the v8 snapshots. One `git add -A`
+# away from a squashed public history with no earlier commits to scrub it out
+# of. The glob is what makes the ignore follow the CONVENTION rather than one
+# spelling of it.
+release*/
+
+# Windows PowerShell module-analysis cache. FINISH.md P0-118.
+#
+# `rigrun-desktop/Microsoft/Windows/PowerShell/ModuleAnalysisCache` appears when
+# something runs PowerShell with LOCALAPPDATA pointed inside the repository --
+# which is exactly what the hermetic-home test harnesses do on purpose, so this
+# will keep happening. The file is a binary cache of the DEVELOPER's installed
+# modules and its contents are absolute paths on their machine
+# (`C:\Program Files\WindowsPowerShell\Modules\...`, `C:\WINDOWS\system32\...`).
+# Nothing about it belongs to this project and none of it should be published.
+Microsoft/
+
+# Python coverage.py database. FINISH.md P0-118.
+#
+# `rigrun-desktop/.coverage` is a 53 KB SQLite file (tables: arc, line_bits,
+# file, context, meta) that was COMMITTED and matched no ignore rule, in a
+# repository whose test suites are Go and TypeScript. Ignoring it does not
+# untrack the existing one -- that needs `git rm --cached` -- but it stops the
+# next one.
+.coverage
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build artifacts
+*.tsbuildinfo
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+NUL
+
+# AI assistants
+.claude/
+.serena/
+.cursor/
+
+# Internal audit docs
+audit/
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Secrets / certs
+*.key
+*.pem
+*.cert
+*.p12
+
+# Playwright test outputs
+playwright-report/
+test-results/
+test-output/
+test-screenshots/
+
+# Model quality test outputs (generated per-run)
+tests/model-quality/results/
+tests/model-quality/screenshots/
+tests/model-quality/fixtures/*.png
+tests/model-quality/fixtures/*.jpg
+
+# Internal planning
+claude-ai-features.md
+
+# Storybook build output (P4-19: build-storybook writes here)
+storybook-static/
+
+# THIRD_PARTY_NOTICES.txt — generated build product, FINISH.md P0-121.
+#
+# 680KB of licence text derived entirely from node_modules by
+# scripts/generate-third-party-notices.mjs, rewritten by the electron-builder
+# `beforePack` hook on every single pack, and verified in the packed output by
+# the `afterPack` hook. It cannot go stale, so there is nothing to gain by
+# committing it.
+#
+# There is something to LOSE. It reproduces third-party licences verbatim, so it
+# carries BSD-style reservation-of-rights lines and jszip's announcement that it
+# offers a choice of two upstream licences. .github/scripts/check-licence.mjs
+# RULE 1 scans every TRACKED text file for exactly that prose, because a tracked
+# file making a non-AGPL licence claim is the defect it was built to catch.
+# Tracking this file turned that gate red with 11 findings, every one of them a
+# correct reading of text RigRun does not own and must not edit. Untracked,
+# `git ls-files` never returns it and the two gates stop arguing.
+THIRD_PARTY_NOTICES.txt
+
+# FINISH.md P0-271. pdf.js runtime assets, STAGED from node_modules by
+# scripts/copy-pdfjs-assets.mjs on every dev and build run. A copy of a
+# dependency is not source; 2.85 MB of it is not source twice.
+public/pdfjs/

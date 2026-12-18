@@ -1,0 +1,72 @@
+[
+  {
+    "id": "full_request",
+    "description": "Valid SendMessageRequest with all fields",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "content": "What is the hydrostatic pressure at 10,000 ft with 12.5 ppg mud weight?",
+      "role": "user",
+      "model": "claude-opus-4-5-20251101",
+      "max_tokens": 4096,
+      "temperature": 0.7,
+      "stream": true,
+      "metadata": {
+        "client": "desktop",
+        "version": "1.2.0",
+        "platform": "macos"
+      }
+    },
+    "expectedStatus": 200
+  },
+  {
+    "id": "minimal_request",
+    "description": "Valid SendMessageRequest with minimal fields",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440001",
+      "content": "Hello"
+    },
+    "expectedStatus": 200
+  },
+  {
+    "id": "no_stream",
+    "description": "Valid request with stream disabled",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440002",
+      "content": "Calculate ECD for 12.5 ppg mud with 200 psi annular loss at 8000 ft TVD.",
+      "stream": false
+    },
+    "expectedStatus": 200
+  },
+  {
+    "id": "conversation_creation",
+    "description": "Valid conversation creation request",
+    "payload": {
+      "title": "Well Pressure Analysis",
+      "model": "claude-opus-4-5-20251101",
+      "system_prompt": "You are a drilling engineering assistant. Provide calculations with units and safety considerations.",
+      "metadata": {
+        "well_id": "eagle-ford-12",
+        "project": "exploration-2025"
+      }
+    },
+    "expectedStatus": 201
+  },
+  {
+    "id": "multiline_content",
+    "description": "Valid request with multiline content",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440003",
+      "content": "I have the following well data:\n\nWell: Eagle Ford #12\nDepth: 10,000 ft\nMud Weight: 12.5 ppg\nBHT: 250F\n\nPlease calculate:\n1. Hydrostatic pressure\n2. ECD with 150 psi annular loss\n3. Kick tolerance assuming 14.0 ppg fracture gradient at shoe (7500 ft)"
+    },
+    "expectedStatus": 200
+  },
+  {
+    "id": "unicode_content",
+    "description": "Valid request with unicode content",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440004",
+      "content": "Calculate pressure gradient for density = 1.2 g/cm\u00b3"
+    },
+    "expectedStatus": 200
+  }
+]

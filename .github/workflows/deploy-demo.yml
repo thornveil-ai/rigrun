@@ -1,0 +1,79 @@
+name: Deploy Demo
+
+# PUBLICATION SAFETY, 2026-09-15. The push trigger is DELIBERATELY REMOVED.
+#
+# GitHub Pages was live and world-readable while this repository was private:
+# https://thornveil-ai.github.io/rigrun/ answered HTTP 200 to an
+# unauthenticated request, rebuilt from main by this workflow on every push.
+# It was scanned and found clean of credentials -- but "the repo is private"
+# had already stopped being true as a safety argument for that one surface,
+# and nothing guarded what the NEXT bundle would contain.
+#
+# The site has been deleted. Leaving `push: branches: [main]` would recreate
+# it on the next push -- and this file travels to the new public repository,
+# where the first push would publish a demo nobody decided to publish.
+#
+# `workflow_dispatch` is kept, so the demo is one manual click away. That is
+# the whole change: publishing a public surface becomes a decision rather
+# than a side effect of committing.
+#
+# To restore automatic deploys, re-add the push block below -- and check
+# first that what it bundles is what you mean to serve.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rigrun-desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci --legacy-peer-deps
+
+      # FINISH.md P3-36. `npm run build`, not `npx next build` — the demo
+      # deployment was skipping the script written for the demo deployment.
+      #
+      # `build` is `next build --webpack && node scripts/spa-fallback.mjs`, and
+      # that second step copies index.html over 404.html. `/c/{id}` is a
+      # client-side virtual route with no exported file behind it, and GitHub
+      # Pages serves 404.html for any unknown path, so without it every demo
+      # deep link, refresh and gallery hard-load dead-ended on a 404 page —
+      # spa-fallback.mjs's own header says exactly this, about exactly this
+      # deployment, and the workflow called around it.
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_DEMO_MODE: 'true'
+          NODE_ENV: production
+
+      - run: touch out/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: rigrun-desktop/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

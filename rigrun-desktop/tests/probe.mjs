@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport:{width:1440,height:900} });
+await ctx.addInitScript(()=>{try{localStorage.setItem('rigrun_onboarding_completed','true');localStorage.setItem('onboarding_completed','true');}catch{}});
+const p = await ctx.newPage();
+const url = process.argv[2];
+console.log('goto', url);
+const resp = await p.goto(url, {waitUntil:'networkidle', timeout:45000}).catch(e=>{console.log('GOTO_ERR',e.message);return null;});
+console.log('final url:', p.url(), 'status:', resp&&resp.status());
+await p.waitForTimeout(2500);
+await p.screenshot({path:'tests/screenshots/mycelium/probe.png'});
+const hasMyc = await p.getByRole('button',{name:/mycelium/i}).count().catch(()=>0);
+const hasChat = await p.getByText(/Good evening|Good morning|Good afternoon|How can I help/i).count().catch(()=>0);
+console.log('mycelium_nav=',hasMyc,'chat_workspace=',hasChat);
+await b.close();

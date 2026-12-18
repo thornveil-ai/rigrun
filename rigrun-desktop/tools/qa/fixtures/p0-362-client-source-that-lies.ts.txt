@@ -1,0 +1,72 @@
+// Copyright (c) 2024-2026 Jesse Morgan
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// AN ADVERSARIAL INPUT FOR THE TYPESCRIPT HALF OF THE P0-362 GATE.
+//
+// The Go half's fixture attacks the scanner with prose. This one attacks the
+// client census with the two things a regex over TypeScript cannot survive:
+// a call written in a position where it is not a call, and a call to something
+// that is not the transport.
+//
+//   apiFetch('/orchestrator/stack', { headers: h() })
+//
+// The line above is a LINE COMMENT. A census that counts it reports a defect at
+// a line where nothing is called, which is P3-450's `toContain('srcDoc')`
+// passing for `src={srcDoc}` in the other direction.
+//
+// .txt rather than .ts ON PURPOSE: this must not be type-checked or linted, and
+// `apiFetch` here is deliberately shadowed in ways the real tree forbids.
+
+/*
+ * A BLOCK COMMENT, wrapped, so the construct lands at the start of a
+ * continuation line the way P0-241's `<img>` did — the fix used to be to call
+ * apiFetch('/orchestrator/builds/x/test', { method: 'POST' })
+ * and it is not any more.
+ */
+
+import { apiFetch as call, apiFetchRaw } from '@/lib/api';
+import { apiFetch as notTheTransport } from '@/features/somewhere/else';
+
+/** A path in a STRING LITERAL and in a TEMPLATE LITERAL, called by nothing. */
+const DOC = "apiFetch('/orchestrator/discover', {})";
+const DOC2 = `apiFetch('/imagegen/generate', { timeoutMs: 1 })`;
+
+/**
+ * A LOCAL FUNCTION WITH THE TRANSPORT'S NAME. Nothing imports this one, and a
+ * census keyed on the identifier alone would attribute its call sites to the
+ * transport and grade them against a Go handler they never reach.
+ */
+function apiFetch(path: string, opts?: unknown) {
+  return fetch(path, opts as RequestInit);
+}
+
+export function decoys() {
+  // Not the transport: locally declared above.
+  apiFetch('/orchestrator/stack');
+  // Not the transport: imported from somewhere else entirely.
+  notTheTransport('/orchestrator/discover');
+  return DOC + DOC2;
+}
+
+export function realCalls() {
+  // REAL, under an import ALIAS. A census that matches the identifier `apiFetch`
+  // rather than the binding misses this one completely — and a missed call site
+  // is a silent pass, which is the failure this gate exists to make impossible.
+  const a = call<unknown>('/orchestrator/stack', { headers: {} });
+
+  // REAL, with an interpolated path and an explicit budget built from an
+  // expression rather than a bare literal.
+  const id = 'b1';
+  const b = call<unknown>(`/orchestrator/builds/${id}/test`, {
+    method: 'POST',
+    timeoutMs: 5 * 60_000,
+  });
+
+  // REAL, declaring a stream.
+  const c = apiFetchRaw('/models/local/pull', { method: 'POST', streaming: true });
+
+  // REAL, on the file-API prefix rather than the chat-engine one.
+  const d = call<unknown>('/files/x/text', { baseUrl: getFileApiBase() });
+
+  return [a, b, c, d];
+}

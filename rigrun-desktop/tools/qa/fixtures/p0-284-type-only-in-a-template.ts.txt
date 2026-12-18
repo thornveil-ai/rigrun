@@ -1,0 +1,22 @@
+// FINISH.md P0-284 — a TYPE-ONLY module whose only `export const` is a code
+// sample inside a template literal.
+//
+// Same defect as the comment case, one syntactic position over. A template
+// literal holding a snippet is how this repo documents generated code, so this
+// is not a contrived shape.
+//
+// The correct answer is: this module is type-only. (The `const SNIPPET` is a
+// local binding, not an export — a module-level value nobody exports is not a
+// runtime export, and the old regex agreed about that part.)
+
+const SNIPPET = `
+export const client = makeClient();
+export function boot() { return client; }
+`;
+
+void SNIPPET;
+
+export type ClientKind = 'local' | 'cloud';
+export interface ClientOptions {
+  kind: ClientKind;
+}

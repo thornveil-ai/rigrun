@@ -1,0 +1,12 @@
+{
+  "note": "Written by apps/desktop/src/features/sidebar/__tests__/export-roundtrip.test.tsx from bytes captured off the real Download button. Read by go-server/internal/chat/export_interop_test.go. Do not hand-edit; rerun that vitest file to regenerate.",
+  "passphrase": "correct horse battery staple",
+  "conversation_id": "conv_0123456789abcdef",
+  "title": "Pier Sixteen Loading Plan",
+  "classification": "cui",
+  "assistant_message_id": "msg_asst",
+  "assistant_text": "The whole reply lived in the reasoning channel and the content field is empty.",
+  "envelope_version": 2,
+  "pbkdf2_iterations": 210000,
+  "schema_version": "1.0"
+}

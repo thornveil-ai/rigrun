@@ -1,0 +1,19 @@
+// FINISH.md P0-284 — the control. A module with a REAL runtime export.
+//
+// Here so the isTypeOnly fix cannot pass by answering "type-only" to
+// everything. A gate fix that blinds the gate is worse than the defect it
+// fixed, and `isTypeOnly` returning true for a real component is precisely the
+// failure its own comment warns about: "a first cut looking only for
+// `export const|function|class` read `export { Button, buttonVariants }` as
+// 'no runtime export' and quietly dropped four real components out of the
+// subject."
+//
+// The correct answer is: this module is NOT type-only.
+
+function Button() {
+  return null;
+}
+const buttonVariants = {};
+
+export type ButtonKind = 'primary' | 'ghost';
+export { Button, buttonVariants };

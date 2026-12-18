@@ -1,0 +1,490 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# THE PART OF THE HTTP SURFACE openapi.yaml DOES NOT DESCRIBE (P1-41)
+#
+# The server registers 429 routes. openapi.yaml documents 83 of them. These
+# are the other 346.
+#
+# WAVE 70E documented the /api/v1 CONVERSATION FAMILY -- eleven operations,
+# 66 -> 77 documented and 354 -> 343 here, with no route added or removed.
+# FINISH.md P0-3063. It is the first time the number has fallen because
+# something was DESCRIBED rather than because a route moved.
+#
+# The reason it mattered now: the owner ruling below keeps /api/v1 and retires
+# /v1, and wave 69 moved the Dart client onto /api/v1. From that moment the
+# family openapi.yaml described had NO client and the family both shipped
+# clients speak had no spec. Five schemas were added with it -- ChatConversation,
+# ChatConversationMeta, ChatConversationPage and the two request bodies -- and
+# every one of them is held from both ends by
+# openapi_schema_fidelity_test.go, which is what P0-244 asked for and could not
+# have until a schema existed to hold.
+#
+# WAVE 69F added seven, and every one of them is a route that already existed
+# becoming REACHABLE by a default client call -- the same regression-shaped
+# number wave 49B describes below.
+#
+# FINISH.md P0-298, owner ruling 2026-09-21: keep /api/v1, port the /v1-only
+# routes, retire /v1. POST /v1/chat/completions and the six-route /v1/tools
+# family moved from s.router.HandleFunc to s.route/s.routeHandler, so each now
+# answers on both prefixes. They were chosen rather than swept: they are the two
+# URLs the Dart client at packages/rigrun_api_client needs that answered on /v1
+# and 404'd on /api/v1, measured by probing the real mux
+# (p0_298_dart_client_contract_test.go) rather than by reading the registry.
+#   +7 registered: the /api/v1 spelling of seven routes already here or already
+#        documented under /v1. No new endpoint exists.
+#   +7 listed: these seven. The /v1 halves of six of them are DOCUMENTED in
+#        openapi.yaml, which is why only POST /v1/tools/approve was here before.
+#        Documenting the /api/v1 spellings is the follow-on; listing them is the
+#        honest state today.
+#   route-single-spelling.txt went 91 -> 84 in the same change, which is the
+#        number that is supposed to fall.
+#
+# WAVE 58R moved all three, and this time DOWNWARD in the direction that
+# matters -- the undocumented surface shrank by four without a route being
+# deleted. P0-1380 collapsed the six API-key handlers (two implementations of
+# one resource, disagreeing about authentication) into one, and then documented
+# the /api/v1 spelling the desktop actually calls. So:
+#   +1 registered: GET /v1/auth/apikeys/{id}, which existed only under
+#        /api/v1 -- the /v1 family had list, create and revoke but no get.
+#   +5 documented: that new route, plus all four /api/v1/auth/apikeys
+#        operations, which were registered and undocumented while their /v1
+#        twins were documented AND ran different code. apiFetch's base is
+#        /api/v1, so the generated client type described the implementation the
+#        desktop does not call. That is the mechanism behind most of this file:
+#        41 of openapi.yaml's paths were /v1 and exactly one was /api/v1.
+#   -4 listed: the four rows those five operations retired.
+#
+# WAVE 49B moved all three numbers, and in the direction this file wants.
+#   +13 registered: internal/server/fileapi now mounts both prefixes (9 routes)
+#        and four conversation routes moved to s.route (P0-288). Every one of
+#        those 13 new patterns is the /api/v1 spelling of a route already here,
+#        so the UNDOCUMENTED surface grew by 13 without one new endpoint
+#        existing -- which is what this file counts, and it is worth knowing
+#        that closing a 404 shows up here as a regression-shaped number.
+#   +1 documented: POST /v1/conversations/{id}/messages/{msgId}/regenerate.
+#        It was registered, undocumented, and ANSWERED 404 FOR EVERYTHING on
+#        its /v1 spelling (P0-289) -- the handler reads r.PathValue("msgId")
+#        and the pattern declared {msg_id}. Its old {msg_id} line is gone from
+#        this list because the route it named no longer exists.
+#   -3 patterns: the three /v1/.../{msg_id} message handlers were deleted; they
+#        read a store nothing writes any more. Net registered is 395 + 13 + 3
+#        aliases - 3 deleted = 408.
+#
+# P0-234 added GET and POST /v1/system/consent to the spec (57 = 55 + 2) and
+# their two /api/v1 aliases to this list. The prose had ALREADY drifted by one
+# before that: the file said 335 while the list held 336, so 336 + 2 = 338. The
+# list itself was correct in both directions the whole time, which is exactly
+# the split this file's own header describes -- nothing in the build compared
+# the PROSE to the list until TestPublishedRouteCountsReproduceFromTheTree.
+#
+# Those three numbers were 378 / 49 / 329 and had already drifted before wave
+# 35.5 added two operations, which is the same defect this file is about
+# wearing a smaller hat: nothing in the build compares the PROSE to the list.
+# The list itself is checked in both directions and was correct throughout.
+# P0-178 moved one more route across -- GET /v1/files/{id}/text, which the
+# .pptx and .xlsx previews both run on -- and the count below changed with it.
+#
+# This file exists so that the gap is a number somebody chose rather than one
+# that drifted. internal/server/openapi_contract_test.go checks it in both
+# directions on every run:
+#
+#   - a route that is registered and is neither documented nor listed here
+#     fails the build, so the undocumented surface cannot grow in silence;
+#   - a line here naming a route the server does not register also fails,
+#     so this list cannot rot into the same fiction the spec did.
+#
+# One entry has no HTTP method. `ANY /favicon.ico` is a method-less
+# mux.HandleFunc, and until P0-178 the contract test dropped that shape on the
+# floor -- so it was registered, reachable, and invisible to both directions of
+# this check. OpenAPI has no ANY verb, so a route in this shape can only ever
+# be satisfied by a deliberate line here.
+#
+# P0-196 swept for the others, because one exclusion nobody noticed usually
+# means more. There are none: go-server registers exactly ONE method-less
+# route, and it is the line below. That census is now reproducible --
+# internal/server/openapi_contract_test.go records a method-less pattern as
+# `ANY /path` and TestRouteScannerRecordsTheShapesItMust asserts it does.
+#
+# ADJUDICATION of that one route: deliberately undocumented, reason recorded in
+# two places. internal/server/auth_middleware.go lists /favicon.ico in
+# publicPaths under P4-32 -- a public share link is the one surface a stranger
+# sees, and every browser that opened one asked for a favicon and printed a 401
+# into the console. handleFavicon answers 204 No Content and reads nothing, so
+# there is no data behind the exemption. It is not documented in openapi.yaml
+# because OpenAPI cannot express a verbless route, not because nobody decided.
+#
+# Documenting a route means DELETING its line from this file and adding a real
+# operation to openapi.yaml -- request body, responses, and a schema read off
+# the Go struct rather than imagined. The nineteen operations P1-41 removed
+# were imagined, and they generated TypeScript types for requests that 404.
+#
+# Roughly half of what follows is the /api/v1 spelling of the /v1 route above
+# it: Server.route mounts both prefixes for one handler. They are listed
+# separately because they are separately reachable.
+#
+# Where they come from:
+#
+#   internal/server/server.go                168   the main surface
+#   internal/server/projects/service.go       28
+#   internal/server/elite/service.go          27
+#   internal/server/authapi/service.go        27
+#   internal/server/imagegenapi/service.go    14
+#   internal/server/folders/service.go        12
+#   internal/server/connectors/service.go     10
+#   internal/server/skillsapi/service.go       8
+#   internal/server/sandboxapi/service.go      7
+#   internal/server/routingapi/service.go      7
+#   internal/server/memoryprofile/service.go   6
+#   internal/server/codebase_handlers.go       6
+#   internal/server/fileapi/service.go         4
+#   internal/server/memory_index_handlers.go   4
+#
+# Format: one "METHOD /path" per line. Blank lines and # comments ignored.
+
+ANY /favicon.ico
+DELETE /api/v1/auth/mfa
+DELETE /api/v1/auth/sessions/{id}
+DELETE /api/v1/connectors/{id}
+DELETE /api/v1/conversations/{id}/artifacts/{aid}
+DELETE /api/v1/conversations/{id}/messages/{msgId}
+DELETE /api/v1/conversations/{id}/share/{shareId}
+DELETE /api/v1/files/{id}
+DELETE /api/v1/folders/{id}
+DELETE /api/v1/memory/profile
+DELETE /api/v1/models/local/{name}
+DELETE /api/v1/orchestrator/builds/{id}
+DELETE /api/v1/projects/{id}
+DELETE /api/v1/projects/{id}/documents/{docId}
+DELETE /api/v1/skills/{id}
+DELETE /api/v1/streams/{id}
+DELETE /api/v1/templates/{id}
+DELETE /api/v1/tools/grants
+DELETE /v1/admin/sessions/{id}
+DELETE /v1/connectors/{id}
+DELETE /v1/conversations/{id}/artifacts/{aid}
+DELETE /v1/conversations/{id}/share/{shareId}
+DELETE /v1/folders/{id}
+DELETE /v1/memory/profile
+DELETE /v1/memory/{id}
+DELETE /v1/models/local/{name}
+DELETE /v1/orchestrator/builds/{id}
+DELETE /v1/projects/{id}
+DELETE /v1/projects/{id}/documents/{docId}
+DELETE /v1/sandbox/{id}
+DELETE /v1/streams/{id}
+DELETE /v1/templates/{id}
+DELETE /v1/test/lock-model
+GET /.well-known/jwks.json
+GET /api/v1/artifacts
+GET /api/v1/auth/mfa/backup-codes
+GET /api/v1/auth/oauth/providers
+GET /api/v1/auth/sessions
+GET /api/v1/auth/sessions/{id}
+GET /api/v1/code/mode
+GET /api/v1/codebase/search
+GET /api/v1/codebase/status
+GET /api/v1/connectors
+GET /api/v1/connectors/{id}
+GET /api/v1/conversations/search
+GET /api/v1/conversations/{id}/artifacts
+GET /api/v1/conversations/{id}/artifacts/{aid}
+GET /api/v1/conversations/{id}/artifacts/{aid}/export
+GET /api/v1/conversations/{id}/messages
+GET /api/v1/conversations/{id}/messages/{msgId}
+GET /api/v1/conversations/{id}/share
+GET /api/v1/discovery
+GET /api/v1/elite/dataset/preview
+GET /api/v1/elite/dataset/status
+GET /api/v1/elite/eval/results
+GET /api/v1/elite/feedback
+GET /api/v1/elite/feedback/stats
+GET /api/v1/elite/feedback/trainable
+GET /api/v1/elite/mode
+GET /api/v1/elite/models
+GET /api/v1/elite/reward/scores
+GET /api/v1/elite/training/history
+GET /api/v1/elite/training/modes
+GET /api/v1/elite/training/status
+GET /api/v1/elite/vram
+GET /api/v1/files
+GET /api/v1/files/{id}
+GET /api/v1/files/{id}/text
+GET /api/v1/files/{id}/thumbnail
+GET /api/v1/folders
+GET /api/v1/health
+GET /api/v1/imagegen/config
+GET /api/v1/imagegen/models
+GET /api/v1/imagegen/providers
+GET /api/v1/memory/index
+GET /api/v1/memory/profile
+GET /api/v1/models/cloud
+GET /api/v1/models/local
+GET /api/v1/models/local/recommended
+GET /api/v1/models/local/running
+GET /api/v1/models/local/status
+GET /api/v1/models/{name}/capabilities
+GET /api/v1/orchestrator/agentic-gate
+GET /api/v1/orchestrator/builds
+GET /api/v1/orchestrator/builds/{id}
+GET /api/v1/orchestrator/builds/{id}/stream
+GET /api/v1/orchestrator/discover
+GET /api/v1/orchestrator/readiness
+GET /api/v1/orchestrator/stack
+GET /api/v1/projects
+GET /api/v1/projects/{id}
+GET /api/v1/projects/{id}/context
+GET /api/v1/projects/{id}/documents
+GET /api/v1/projects/{id}/documents/{docId}
+GET /api/v1/qa/runs/{id}
+GET /api/v1/research/docx/{id}
+GET /api/v1/research/pdf/{id}
+GET /api/v1/research/pptx/{id}
+GET /api/v1/route/explain
+GET /api/v1/routing/analytics
+GET /api/v1/routing/health
+GET /api/v1/skills
+GET /api/v1/skills/active
+GET /api/v1/skills/categories
+GET /api/v1/skills/{id}
+GET /api/v1/streaming/metrics
+GET /api/v1/streams
+GET /api/v1/system/consent
+GET /api/v1/system/hardware
+GET /api/v1/templates
+GET /api/v1/templates/{id}
+GET /api/v1/tools
+GET /api/v1/tools/grants
+GET /api/v1/tools/{name}/schema
+GET /api/v1/voice/config
+GET /metrics
+GET /research/docx/{id}
+GET /research/pdf/{id}
+GET /research/pptx/{id}
+GET /share/_viewer.css
+GET /share/_viewer.js
+GET /share/{shareId}
+GET /v1/admin/config
+GET /v1/admin/security/audit
+GET /v1/admin/security/compliance
+GET /v1/admin/security/lockout/{username}
+GET /v1/admin/security/pki
+GET /v1/admin/sessions
+GET /v1/admin/sessions/{id}
+GET /v1/admin/updates
+GET /v1/admin/version
+GET /v1/artifacts
+GET /v1/auth/.well-known/jwks.json
+GET /v1/code/extract
+GET /v1/code/mode
+GET /v1/codebase/search
+GET /v1/codebase/status
+GET /v1/connectors
+GET /v1/connectors/{id}
+GET /v1/conversations/{id}/artifacts
+GET /v1/conversations/{id}/artifacts/{aid}
+GET /v1/conversations/{id}/artifacts/{aid}/export
+GET /v1/conversations/{id}/export
+GET /v1/conversations/{id}/share
+GET /v1/files/{id}/thumbnail
+GET /v1/folders
+GET /v1/imagegen/config
+GET /v1/imagegen/models
+GET /v1/imagegen/providers
+GET /v1/memory
+GET /v1/memory/index
+GET /v1/memory/profile
+GET /v1/models/cloud
+GET /v1/models/local
+GET /v1/models/local/recommended
+GET /v1/models/local/running
+GET /v1/models/local/status
+GET /v1/models/{name}/capabilities
+GET /v1/orchestrator/agentic-gate
+GET /v1/orchestrator/builds
+GET /v1/orchestrator/builds/{id}
+GET /v1/orchestrator/builds/{id}/stream
+GET /v1/orchestrator/discover
+GET /v1/orchestrator/readiness
+GET /v1/orchestrator/stack
+GET /v1/projects
+GET /v1/projects/{id}
+GET /v1/projects/{id}/context
+GET /v1/projects/{id}/documents
+GET /v1/projects/{id}/documents/{docId}
+GET /v1/qa/runs/{id}
+GET /v1/research/docx/{id}
+GET /v1/research/pdf/{id}
+GET /v1/research/pptx/{id}
+GET /v1/research/sessions
+GET /v1/research/sessions/{id}
+GET /v1/route/explain
+GET /v1/sandbox/{id}/files
+GET /v1/sandbox/{id}/files/{name...}
+GET /v1/streams
+GET /v1/templates
+GET /v1/templates/{id}
+HEAD /api/v1/research/pdf/{id}
+HEAD /research/pdf/{id}
+HEAD /v1/research/pdf/{id}
+PATCH /api/v1/conversations/{id}/artifacts/{aid}
+PATCH /api/v1/folders/{id}
+PATCH /v1/conversations/{id}
+PATCH /v1/conversations/{id}/artifacts/{aid}
+PATCH /v1/folders/{id}
+POST /api/v1/audio/transcribe
+POST /api/v1/auth/login
+POST /api/v1/auth/logout
+POST /api/v1/auth/mfa/backup-codes
+POST /api/v1/auth/mfa/confirm
+POST /api/v1/auth/mfa/enroll
+POST /api/v1/auth/mfa/verify
+POST /api/v1/auth/oauth/authorize
+POST /api/v1/auth/oauth/callback
+POST /api/v1/auth/password/change
+POST /api/v1/auth/password/reset
+POST /api/v1/auth/password/reset-request
+POST /api/v1/auth/refresh
+POST /api/v1/chat/completions
+POST /api/v1/code/mode
+POST /api/v1/codebase/index
+POST /api/v1/connectors
+POST /api/v1/conversations/bulk
+POST /api/v1/conversations/{id}/archive
+POST /api/v1/conversations/{id}/artifacts
+POST /api/v1/conversations/{id}/export/record
+POST /api/v1/conversations/{id}/messages
+POST /api/v1/conversations/{id}/messages/{msgId}/correction
+POST /api/v1/conversations/{id}/messages/{msgId}/feedback
+POST /api/v1/conversations/{id}/messages/{msgId}/regenerate
+POST /api/v1/conversations/{id}/restore
+POST /api/v1/conversations/{id}/share
+POST /api/v1/discovery/probe
+POST /api/v1/elite/dataset/build
+POST /api/v1/elite/dataset/export
+POST /api/v1/elite/eval/run
+POST /api/v1/elite/mode/switch
+POST /api/v1/elite/models/evict
+POST /api/v1/elite/models/load
+POST /api/v1/elite/rag/ingest
+POST /api/v1/elite/training/cancel
+POST /api/v1/elite/training/grpo
+POST /api/v1/elite/training/sapo
+POST /api/v1/elite/training/simpo
+POST /api/v1/elite/training/start
+POST /api/v1/files
+POST /api/v1/files/upload-session
+POST /api/v1/files/upload-session/{id}/complete
+POST /api/v1/folders
+POST /api/v1/folders/reorder
+POST /api/v1/imagegen/enhance-prompt
+POST /api/v1/imagegen/generate
+POST /api/v1/memory/index
+POST /api/v1/memory/search
+POST /api/v1/models/local/pull
+POST /api/v1/orchestrator/builds
+POST /api/v1/orchestrator/builds/{id}/cancel
+POST /api/v1/orchestrator/builds/{id}/review
+POST /api/v1/orchestrator/builds/{id}/test
+POST /api/v1/orchestrator/plan
+POST /api/v1/orchestrator/plan/refine
+POST /api/v1/orchestrator/run
+POST /api/v1/orchestrator/stack
+POST /api/v1/projects
+POST /api/v1/projects/{id}/archive
+POST /api/v1/projects/{id}/documents
+POST /api/v1/projects/{id}/export
+POST /api/v1/projects/{id}/unarchive
+POST /api/v1/qa/runs
+POST /api/v1/research/pdf/{id}/regenerate
+POST /api/v1/research/verify-claim
+POST /api/v1/routing/decide
+POST /api/v1/routing/explain
+POST /api/v1/skills
+POST /api/v1/skills/{id}/toggle
+POST /api/v1/system/consent
+POST /api/v1/telemetry/error
+POST /api/v1/templates
+POST /api/v1/templates/{id}/render
+POST /api/v1/tools/approve
+POST /api/v1/tools/{name}/execute
+POST /research/pdf/{id}/regenerate
+POST /research/verify-claim
+POST /v1/admin/config/reset
+POST /v1/admin/security/classify
+POST /v1/audio/transcribe
+POST /v1/auth/mfa/confirm
+POST /v1/auth/mfa/enroll
+POST /v1/auth/mfa/verify
+POST /v1/chat/confidence
+POST /v1/code/detect-language
+POST /v1/code/mode
+POST /v1/codebase/index
+POST /v1/config/cloud-key
+POST /v1/connectors
+POST /v1/conversations/bulk
+POST /v1/conversations/{id}/artifacts
+POST /v1/conversations/{id}/messages
+POST /v1/conversations/{id}/restore
+POST /v1/conversations/{id}/share
+POST /v1/files/upload-session
+POST /v1/files/upload-session/{id}/complete
+POST /v1/folders
+POST /v1/folders/reorder
+POST /v1/imagegen/enhance-prompt
+POST /v1/imagegen/generate
+POST /v1/memory/index
+POST /v1/memory/search
+POST /v1/models/local/pull
+POST /v1/orchestrator/builds
+POST /v1/orchestrator/builds/{id}/cancel
+POST /v1/orchestrator/builds/{id}/review
+POST /v1/orchestrator/builds/{id}/test
+POST /v1/orchestrator/plan
+POST /v1/orchestrator/plan/refine
+POST /v1/orchestrator/run
+POST /v1/orchestrator/stack
+POST /v1/projects
+POST /v1/projects/{id}/archive
+POST /v1/projects/{id}/documents
+POST /v1/projects/{id}/export
+POST /v1/projects/{id}/unarchive
+POST /v1/qa/runs
+POST /v1/research/pdf/{id}/regenerate
+POST /v1/research/verify-claim
+POST /v1/sandbox
+POST /v1/sandbox/{id}/exec
+POST /v1/sandbox/{id}/exec/stream
+POST /v1/sandbox/{id}/upload
+POST /v1/telemetry/error
+POST /v1/templates
+POST /v1/templates/{id}/use
+POST /v1/test/lock-model
+POST /v1/tokens/count
+POST /v1/tools/approve
+PUT /api/v1/connectors/{id}
+PUT /api/v1/conversations/{id}
+PUT /api/v1/conversations/{id}/messages/{msgId}
+PUT /api/v1/files/upload-session/{id}/chunks/{index}
+PUT /api/v1/folders/{id}
+PUT /api/v1/imagegen/config
+PUT /api/v1/imagegen/models/active
+PUT /api/v1/memory/profile
+PUT /api/v1/models/default
+PUT /api/v1/projects/{id}
+PUT /api/v1/projects/{id}/documents/{docId}
+PUT /api/v1/routing/health/override
+PUT /api/v1/skills/{id}
+PUT /api/v1/templates/{id}
+PUT /api/v1/voice/config
+PUT /v1/admin/config
+PUT /v1/connectors/{id}
+PUT /v1/files/upload-session/{id}/chunks/{index}
+PUT /v1/folders/{id}
+PUT /v1/imagegen/config
+PUT /v1/imagegen/models/active
+PUT /v1/memory/profile
+PUT /v1/models/default
+PUT /v1/projects/{id}
+PUT /v1/projects/{id}/documents/{docId}
+PUT /v1/templates/{id}

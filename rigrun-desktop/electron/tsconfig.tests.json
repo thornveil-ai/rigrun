@@ -1,0 +1,32 @@
+{
+  // Type-check-only project for the electron main-process tests.
+  //
+  // electron/tsconfig.json stopped compiling `__tests__` when P3-155 closed,
+  // because that project is the SHIP build and its output goes into the
+  // installer. The root tsconfig.json cannot pick the slack up: it lists
+  // "electron" in its own `exclude`, so without this file the electron tests
+  // would be type-checked by nothing at all.
+  //
+  // noEmit, and no outDir override, so running it can never put a .js anywhere
+  // near dist-electron.
+  //
+  // P3-301. It inherited `"module": "commonjs"` from the ship build and that is
+  // a lie about this project's runtime: these files are executed by Vitest, as
+  // ES modules, which is why one of them legitimately uses `import.meta.url` to
+  // build a `createRequire`. Under commonjs that is TS1343 -- an error caused
+  // by the checker being told the wrong module system, not by the code. The
+  // ship build stays commonjs because Electron's main process loads it that
+  // way; this project describes how ITS files actually run.
+  //
+  // moduleResolution "bundler" goes with it, and matches the root tsconfig:
+  // these tests import siblings extensionlessly ("../backend-port"), which
+  // node16/nodenext ESM would reject.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  },
+  "include": ["./**/*.ts"],
+  "exclude": ["node_modules"]
+}

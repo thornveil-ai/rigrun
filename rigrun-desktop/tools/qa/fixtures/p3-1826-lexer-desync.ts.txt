@@ -1,0 +1,77 @@
+// Copyright (c) 2024-2026 Jesse Morgan
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// THE LEXER-DESYNC FIXTURE — FINISH.md P3-1826.
+//
+// A companion to p0-284-adversarial-source.ts.txt, for the tenth position in
+// that family and the first one that is a false NEGATIVE rather than a false
+// positive.
+//
+// homework-gate's string extractor used to pair quotes with one global regex
+// alternation, over a copy of the file whose comments had been blanked by two
+// more regexes. Every part of that is position-blind. Six ordinary constructs
+// below put such a scanner permanently out of step with the source, and once
+// out of step it NEVER RESYNCHRONISES: for the rest of the file the gaps are
+// read as strings and the strings as gaps.
+//
+// Each trigger is followed by an ERRAND — a sentence that hands the reader a
+// job, which is exactly what homework-gate exists to refuse. A scanner that
+// has lost the file cannot see them, exits 0, and reports the file CLEAN.
+// That is a gate failing OPEN, which is the worst direction.
+//
+// It is deliberately a `.ts.txt` and NOT a `.ts`: the `prose` bucket in
+// scripts/lib/file-census.mjs claims `.txt`, so no gate reads it as source and
+// the errands below cannot be mistaken for product copy.
+//
+// Adding a trigger: put it here, then add the expectation to
+// tools/qa/__tests__/p3-1826-the-string-lexer-does-not-lose-the-file.test.ts.
+// An un-asserted fixture line is the same lie as an un-run test.
+
+// TRIGGER 1 — a line-comment opener INSIDE a string literal. A comment
+// stripper that is not quote-aware erases from it to the end of the line,
+// taking the closing quote with it. Verbatim from skillsStore.ts:890.
+const trigger1 = ['  test("a", () => {', '    // Arrange', '  });'];
+const errand1 = 'desync-one: open a terminal and run ollama serve to continue';
+
+// TRIGGER 2 — a block-comment opener inside a LINE comment. The MIME wildcard
+// image/* is the real case (file-validation.ts:32): a block-comment stripper
+// matches it and runs to the next close-comment, sixty-six lines away,
+// blanking every literal in between.
+const errand2 = 'desync-two: open a terminal and run ollama serve to continue';
+
+/** A REAL block comment. It must still be excluded — that is why the pass exists. */
+
+// TRIGGER 3 — a quote inside a REGEX LITERAL. sanitize.ts:54 and
+// syntax-highlighter/src/index.ts:165 both write this, and the quote opens a
+// span that runs to the next matching quote somewhere else entirely.
+const trigger3 = 'x'.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const errand3 = 'desync-three: open a terminal and run ollama serve to continue';
+
+// TRIGGER 4 — a template literal with BOTH quote forms inside its ${...}.
+const who = 'n';
+const trigger4 = `a ${who === 'x' ? "y" : 'z'} b`;
+const errand4 = 'desync-four: open a terminal and run ollama serve to continue';
+
+// TRIGGER 5 — a template literal nested inside another template's ${...}.
+const trigger5 = `outer ${`inner ${who}`} end`;
+const errand5 = 'desync-five: open a terminal and run ollama serve to continue';
+
+// TRIGGER 6 — an apostrophe in JSX TEXT, which is a bare quote character in
+// code position as far as a quote-pairing scanner is concerned.
+// chat-layout.tsx:554 is the live case.
+
+// THE COMMENT LEDGER. This line must NEVER be reported. model-readiness.ts
+// keeps the four deleted P0-194 sentences as a comment ledger exactly like
+// this, and a raw-text scanner reports the CORRECTION as the offence.
+// const removed = 'ledger-ghost: open a terminal and run ollama serve';
+
+export function Doc() {
+  return (
+    <div>
+      The assistant didn't reply — likely interrupted.
+      <span>desync-six: open a terminal and run ollama serve to continue</span>
+    </div>
+  );
+}
+
+export const all = [trigger1, trigger3, trigger4, trigger5, errand1, errand2, errand3, errand4, errand5];
