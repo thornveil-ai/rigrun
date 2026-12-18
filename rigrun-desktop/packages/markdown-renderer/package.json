@@ -25,7 +25,7 @@
     "@rigrun/syntax-highlighter": "*",
     "dompurify": "^3.2.0",
     "electron": "40.6.0",
-    "eslint": "10.0.1",
+    "eslint": "10.17.0",
     "eslint-config-next": "16.0.0",
     "mermaid": "^11.12.3",
     "next": "16.1.6",
