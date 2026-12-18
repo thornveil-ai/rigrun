@@ -1,0 +1,354 @@
+# rigrun configuration file
+# Copy this to ~/.rigrun/config.toml and customize as needed
+
+version = "1.0.0"
+default_model = "gemma4:26b"
+
+# =============================================================================
+# ROUTING CONFIGURATION
+# =============================================================================
+[routing]
+# Routing mode: "auto", "cloud", "local", "hybrid"
+# - auto: Let OpenRouter decide the optimal model/route
+# - local: Force local Ollama only
+# - cloud: Force cloud only
+# - hybrid: Alias for "auto" (deprecated)
+default_mode = "auto"
+
+# Maximum tier to route to: "cache", "local", "cloud", "haiku", "sonnet", "opus", "gpt-4o"
+max_tier = "sonnet"
+
+# Paranoid mode: block all cloud requests
+paranoid_mode = false
+
+# Offline mode (IL5 SC-7): block ALL network except localhost Ollama
+# When true: no cloud, no web fetch, no telemetry - only localhost:11434 allowed
+offline_mode = false
+
+# Auto mode preferences
+auto_prefer_local = false
+auto_max_cost = 0.0  # 0 = unlimited
+auto_fallback = "local"
+
+# Daily cloud spend cap, in cents. 0 = unlimited.
+#
+# Once today's spend would exceed this, cloud requests are REFUSED with
+# HTTP 402 and a message naming the limit. They are NOT quietly downgraded to
+# a cheaper model: a budget you cannot notice hitting is not a budget.
+# Spend resets at local midnight and survives a server restart.
+#
+# Three ways to set it, in precedence order:
+#   1. RIGRUN_DAILY_BUDGET_CENTS=250   (environment)
+#   2. Settings -> Routing -> Budget Limits -> Daily Budget (cents)
+#      in the desktop app -- applies immediately, no restart
+#   3. this key, or: rigrun config set daily_budget_cents 250
+#
+# The Settings page also reports today's spend against the limit.
+daily_budget_cents = 0.0
+
+# Cloud spend cap for ONE RUN of the server, in cents. 0 = unlimited.
+# Refused the same way as the daily cap (HTTP 402, never a quiet downgrade),
+# but scoped to the process: it resets when the server restarts and is not
+# persisted anywhere.
+#
+# Three ways to set it, in precedence order:
+#   1. RIGRUN_SESSION_BUDGET_CENTS=100   (environment)
+#   2. Settings -> Routing -> Budget Limits -> Session Budget (cents)
+#      in the desktop app -- applies immediately, no restart
+#   3. this key, or: rigrun config set session_budget_cents 100
+#
+# The Settings page also reports this session's spend against the limit.
+session_budget_cents = 0.0
+
+# =============================================================================
+# LOCAL (OLLAMA) CONFIGURATION
+# =============================================================================
+[local]
+ollama_url = "http://127.0.0.1:11434"
+ollama_model = "gemma4:26b"
+
+# =============================================================================
+# CLOUD (OPENROUTER) CONFIGURATION
+# =============================================================================
+[cloud]
+# Your OpenRouter API key
+# Can also be set via RIGRUN_OPENROUTER_KEY environment variable
+openrouter_key = ""
+default_model = "anthropic/claude-3.5-sonnet"
+
+# =============================================================================
+# SECURITY CONFIGURATION
+# =============================================================================
+[security]
+# Idle session timeout, in seconds (DoD STIG AC-12).
+#
+# An authenticated session that goes this long without a request is terminated:
+# the next request gets 401 and the user must sign in again. Enforced by the
+# server on every authenticated route; the default below applies with no config
+# file present, so nothing has to be set for the control to be on.
+#
+# Allowed range: 900 (15 min) to 1800 (30 min). A value outside that range is
+# REFUSED at startup rather than clamped -- the server will not run enforcing a
+# window you did not ask for.
+#
+# Three ways to change it, in precedence order:
+#   1. RIGRUN_SESSION_TIMEOUT=15m   (or =900) in the environment
+#   2. rigrun config set session_timeout 900
+#   3. this key, in ~/.rigrun/config.toml
+#
+# Not enforced when the server is started with -no-auth: there is no login to
+# bound, and GET /v1/admin/security/compliance reports AC-12 as unenforced in
+# that posture rather than claiming otherwise.
+session_timeout_secs = 1800  # 30 minutes
+
+# Audit logging
+audit_enabled = true
+audit_log_path = ""  # Empty = default ~/.rigrun/audit.log
+
+# Classification banner
+banner_enabled = false
+classification = "UNCLASSIFIED"
+
+# Consent requirement (IL5 AC-8)
+consent_required = true
+
+# Account lockout (AC-7)
+max_login_attempts = 3
+lockout_duration_minutes = 15
+lockout_enabled = true
+
+# Authentication session duration (IA-2)
+auth_session_duration_hours = 8
+
+# MFA (placeholder for future)
+mfa_enabled = false
+
+# Encryption (SC-28)
+encryption_enabled = true
+encrypt_config = true
+encrypt_cache = true
+encrypt_audit = false
+
+# FIPS mode (SC-13)
+fips_mode = false
+
+# TLS settings (SC-17)
+tls_min_version = "TLS1.2"
+certificate_pinning = false
+
+# Spillage detection (IR-9)
+spillage_detection = true
+spillage_action = "warn"  # "warn", "block", or "sanitize"
+
+# =============================================================================
+# CACHE CONFIGURATION
+# =============================================================================
+[cache]
+enabled = true
+ttl_hours = 24
+max_size = 10000
+semantic_enabled = true
+semantic_threshold = 0.92
+
+# All five values above are read by the server at startup. Precedence is
+# environment variable, then this file, then the built-in default:
+#
+#   RIGRUN_CACHE_SEMANTIC=off              turn semantic caching off entirely
+#   RIGRUN_CACHE_SEMANTIC_THRESHOLD=0.95   raise the similarity bar for a hit
+#   RIGRUN_CACHE_SEMANTIC_MAX=1000         hold more embeddings
+#   RIGRUN_CACHE_EMBED_URL / _MODEL        point at a different embedding host
+#
+# Semantic caching needs an embedding model. With none reachable the server
+# does NOT quietly miss forever: after a few failed attempts it switches the
+# semantic half off and reports the reason in GET /cache/stats under
+# "semantic". Check there first if the hit rate looks wrong.
+
+# =============================================================================
+# UI CONFIGURATION -- REMOVED (P3-6)
+# =============================================================================
+# The [ui] section is gone: theme, show_cost, show_tokens, compact_mode,
+# vim_mode, tutorial_completed and tutorial_step were read only by the
+# full-screen terminal UI, which was retired. Setting them changed nothing
+# once it went, so they were removed rather than left looking live.
+#
+# A stale [ui] section in an existing config.toml is ignored, not rejected.
+# Desktop appearance settings live in the desktop app, not here.
+
+# =============================================================================
+# CONSENT CONFIGURATION (IL5 AC-8)
+# =============================================================================
+[consent]
+required = true
+accepted = false
+
+# =============================================================================
+# SANDBOX / CODE EXECUTION CONFIGURATION
+# =============================================================================
+[sandbox]
+# host_execution controls how far code execution DIRECTLY ON THE HOST is
+# authorised. It only applies when no Docker sandbox is available; when Docker
+# is running, generated code always executes inside a container whose network
+# posture is derived from the request's classification.
+#
+#   "never"        Code runs in a container or it does not run. Correct for any
+#                  deployment that can guarantee Docker is present.
+#   "unclassified" DEFAULT. The host fallback may run UNCLASSIFIED code only.
+#                  CUI and above are refused with an explanation.
+#   "cui"          Additionally allow CUI/FOUO code on the host. Only correct
+#                  when the HOST ITSELF is air-gapped: a container gets
+#                  --network none, and a host process cannot be given the
+#                  equivalent.
+#
+# SECRET, TOP SECRET and any unrecognised marking never execute, in any
+# environment, under any setting. That is not configurable.
+#
+# Overridden by the RIGRUN_SANDBOX_HOST_EXECUTION environment variable.
+# An unrecognised value is an error and refuses execution; it does not fall
+# back to the default.
+host_execution = "unclassified"
+
+# =============================================================================
+# FILE UPLOAD CONFIGURATION
+# =============================================================================
+[files]
+# virus_scan controls whether uploaded files are scanned for malware by ClamAV.
+#
+#   "off"      DEFAULT. Nothing is scanned. Uploads are accepted without a
+#              malware check. This is what RigRun has always done, and it is
+#              what a host with no ClamAV installed can honestly offer.
+#   "required" Every upload is scanned. An upload that CANNOT be scanned -
+#              because clamd is not running, or is unreachable, or the scan
+#              fails - is REFUSED with 503. It is never accepted unscanned.
+#
+# There is deliberately no "scan if clamd happens to be up" setting. That would
+# make enforcement depend on machine state rather than on what you configured,
+# and it would fail open at the worst possible moment: anyone able to stop
+# clamd would silently switch scanning off for everybody.
+#
+# "off" is the default because ClamAV is not installed on a stock host and
+# defaulting to "required" would make every upload 503 out of the box. It is
+# not a silent fallback: the server logs a warning naming this setting on every
+# start, and deployment_profile = "il5" refuses to run with it (NIST SI-3).
+#
+# Overridden by the RIGRUN_FILES_VIRUS_SCAN environment variable.
+# An unrecognised value is an error and refuses all uploads; it does not fall
+# back to the default.
+virus_scan = "off"
+
+# clamav_address is where clamd listens. Only consulted when virus_scan is
+# "required". Two forms:
+#
+#   "unix:/var/run/clamav/clamd.ctl"   Unix socket (the default when empty)
+#   "tcp:127.0.0.1:3310"               TCP
+#
+# Overridden by RIGRUN_FILES_CLAMAV_ADDRESS.
+clamav_address = ""
+
+# storage_quota_bytes caps how many bytes ONE user may hold in file storage.
+# An upload that would push a user over is refused with 507 Insufficient
+# Storage, and the response says how much room they have left.
+#
+#   0 or unset   the built-in default of 10 GiB (10737418240)
+#   -1           unlimited - an explicit opt-out, not the default
+#   any positive number of bytes
+#
+# 0 means "the default" rather than "no limit" on purpose: a quota nobody has
+# typed is the quota almost every deployment is actually running, so the unset
+# case has to be a real one.
+#
+# Overridden by RIGRUN_FILES_STORAGE_QUOTA_BYTES.
+#
+#   storage_quota_bytes = 5368709120   # 5 GiB per user
+storage_quota_bytes = 0
+
+# =============================================================================
+# STREAMING
+# =============================================================================
+#
+# There is deliberately no [streaming] table here. cmd/serve does not load this
+# file, so a key in it would be read by nothing -- and a setting that looks
+# configured and is inert is worse than one that is plainly an env var. The
+# limits below are environment variables, and they are the whole interface.
+#
+# RIGRUN_MAX_CONCURRENT_STREAMS
+#   How many chat streams ONE user may have open at once. Default 3.
+#   The (n+1)th streaming request is refused with 429 Too Many Requests and a
+#   body naming this limit; it does not queue, and it does not disconnect an
+#   existing stream.
+#
+#   Allowed range 1-1000. A value outside it, or one that is not a whole
+#   number, is REFUSED at startup: the server will not run enforcing a limit
+#   you did not ask for.
+#
+#     RIGRUN_MAX_CONCURRENT_STREAMS=8 rigrun serve
+#
+# Reading the limit back, without restarting and without reading source:
+#
+#   - startup log: "Streaming | max concurrent streams per user=8 source=..."
+#   - GET /v1/streams returns max_concurrent, idle_timeout_secs,
+#     max_duration_secs and the caller's currently open streams.
+#
+# Stopping one stream:
+#
+#   DELETE /v1/streams/{id}
+#
+#   The id is the X-Stream-Id response header on the streaming request, and is
+#   also the "id" field of every SSE chunk. Cancelling stops generation on the
+#   server; it does not merely close the socket.
+#
+# Streams are also reaped automatically: after 120s with no chunk written
+# (idle) or 30 minutes total (max duration). Both thresholds are reported by
+# GET /v1/streams.
+
+# =============================================================================
+# VOICE INPUT (SPEECH TO TEXT)
+# =============================================================================
+#
+# READ THIS BEFORE EDITING IT: you are almost certainly in the wrong place.
+#
+# The way to turn voice on is Settings > Capabilities > Voice input in the
+# desktop app. It shows what RigRun can already see on this machine, turns it
+# on with one control, applies it to the running server with no restart, and
+# writes the result HERE. This section is where the app WRITES; it is not where
+# you are meant to be sent. FINISH.md P0-194: RigRun does its own setup.
+#
+# It is documented anyway because an operator deploying headless, or scripting
+# a fleet, has no desktop app to click -- and because a setting that only one
+# surface can reach is how RigRun ended up shipping a microphone that could
+# not be switched on by any means for the life of the product (P3-73). Three
+# ways to set it, in precedence order:
+#
+#   1. RIGRUN_WHISPER_ENABLED=1                (environment)
+#      RIGRUN_WHISPER_ENGINE=local|openai
+#      RIGRUN_WHISPER_BINARY=/path/to/whisper-cli
+#      RIGRUN_WHISPER_MODEL_DIR=/path/to/models
+#      RIGRUN_WHISPER_MODEL=base.en
+#   2. Settings > Capabilities > Voice input    (what a user uses)
+#   3. this section
+#
+[whisper]
+# Turn voice input on. Default false.
+#
+# This is a REQUEST, not a promise. The server looks for the engine and the
+# model at startup and reports GET /health -> whisper.status = "disabled" with
+# a "reason" when it asked for voice and cannot deliver it -- so a switch that
+# is on and broken says which part is missing, instead of rendering a
+# microphone that fails on every click.
+enabled = false
+
+# "local" runs whisper.cpp on this machine. "openai" uploads the recording to
+# api.openai.com and reuses the cloud key already configured under [cloud];
+# that path is blocked for CUI and above, and in paranoid/offline mode, by the
+# same egress gates the rest of the product uses (NIST AC-4 / SC-7).
+engine = "local"
+
+# Where the whisper.cpp executable is. Leave empty and RigRun looks for one:
+# its own engine directory (<data dir>/whisper) first, then PATH.
+binary_path = ""
+
+# Where the ggml model files are. Leave empty and RigRun looks in
+# <data dir>/whisper/models.
+model_dir = ""
+
+# Model basename. "base.en" means the file ggml-base.en.bin.
+model = "base.en"

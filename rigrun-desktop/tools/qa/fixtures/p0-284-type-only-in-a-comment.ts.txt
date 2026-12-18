@@ -1,0 +1,24 @@
+// FINISH.md P0-284 — a TYPE-ONLY module whose only `export const` is prose.
+//
+// Every runtime-looking export below sits inside a block comment whose
+// continuation lines carry no leading star, so `^\s*export\s+` walks straight
+// into it. A matcher that reads characters calls this a runtime module and
+// costs it orphan-check's `type-only: no runtime export to reach` skip — which
+// turns a documented non-subject into an undocumented orphan, i.e. the gate
+// exits non-zero over a comment.
+//
+// The correct answer is: this module is type-only.
+
+/*
+Usage, for anyone reading:
+
+export const client = makeClient();
+export default client;
+export { client as legacyClient };
+*/
+
+export type RequestId = string;
+export interface Envelope {
+  id: RequestId;
+  body: unknown;
+}

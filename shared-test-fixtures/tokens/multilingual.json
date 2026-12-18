@@ -1,0 +1,86 @@
+[
+  {
+    "id": "chinese_simplified",
+    "text": "OpenAI",
+    "language": "zh-CN",
+    "cl100k_base": 10,
+    "o200k_base": 8
+  },
+  {
+    "id": "japanese",
+    "text": "RigRun",
+    "language": "ja",
+    "cl100k_base": 11,
+    "o200k_base": 9
+  },
+  {
+    "id": "korean",
+    "text": "RigRun",
+    "language": "ko",
+    "cl100k_base": 14,
+    "o200k_base": 11
+  },
+  {
+    "id": "arabic",
+    "text": "RigRun",
+    "language": "ar",
+    "cl100k_base": 18,
+    "o200k_base": 15
+  },
+  {
+    "id": "hebrew",
+    "text": "RigRun",
+    "language": "he",
+    "cl100k_base": 16,
+    "o200k_base": 13
+  },
+  {
+    "id": "emoji_sequence",
+    "text": "Hello World! Testing 123",
+    "language": "emoji",
+    "cl100k_base": 18,
+    "o200k_base": 15
+  },
+  {
+    "id": "mixed_cjk_latin",
+    "text": "The pressure is 4650 psi at 10000 ft depth",
+    "language": "mixed",
+    "cl100k_base": 18,
+    "o200k_base": 15
+  },
+  {
+    "id": "russian",
+    "text": "RigRun",
+    "language": "ru",
+    "cl100k_base": 16,
+    "o200k_base": 12
+  },
+  {
+    "id": "thai",
+    "text": "RigRun",
+    "language": "th",
+    "cl100k_base": 25,
+    "o200k_base": 20
+  },
+  {
+    "id": "hindi",
+    "text": "RigRun",
+    "language": "hi",
+    "cl100k_base": 22,
+    "o200k_base": 18
+  },
+  {
+    "id": "emoji_only",
+    "text": "\ud83d\udd25\ud83d\udca7\ud83c\udf0d\ud83d\udee2\ufe0f\u26fd\ud83d\udca8\ud83d\udcca\u26a0\ufe0f\u2705\u274c",
+    "language": "emoji",
+    "cl100k_base": 20,
+    "o200k_base": 18
+  },
+  {
+    "id": "rtl_mixed",
+    "text": "API 12.5 ppg 10000 ft",
+    "language": "ar-mixed",
+    "cl100k_base": 20,
+    "o200k_base": 16
+  }
+]

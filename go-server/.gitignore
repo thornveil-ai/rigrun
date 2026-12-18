@@ -1,0 +1,114 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+rigrun
+rigrun-installer
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.html
+
+# Go workspace file
+go.work
+
+# IDE/Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+dist/
+build/
+
+# Local config (may contain secrets)
+.rigrun/
+config.local.toml
+.env*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Internal documentation (implementation details, security analysis)
+# These files should not be in the public repo
+*_IMPLEMENTATION*.md
+*_PLAN*.md
+*_CHECKLIST*.md
+*_INTEGRATION*.md
+!docs/*_INTEGRATION*.md
+
+# FINISH.md P0-44 -- THE THREE COMPLIANCE ARTEFACTS ARE TRACKED. Decided, not
+# assumed: an assessor reads four documents and only POAM.md was under version
+# control, so nobody could answer "who changed this COMPLIANT to a PARTIAL, and
+# when" -- which is the first question asked about a self-assessment. The
+# patterns above caught them by accident (*_PLAN*, *_CHECKLIST*), not by anyone
+# deciding these three were internal.
+#
+# They contain no secrets and no CUI; each carries an explicit UNCLASSIFIED /
+# Not-CUI header, and the marking that used to sit on POAM.md and the SSP was
+# removed under P0-60 because it had no basis. What they contain is a private
+# company's self-assessment of its own product, which is exactly the thing an
+# AGPL repository should be able to show the history of.
+#
+# Tracking them also switches on enforcement that was already written and idle:
+# .github/scripts/check-evidence.mjs verifies every path and symbol these
+# documents cite against real Go source, and it was running in CI with
+# --accept-partial=3 -- an allowance for exactly these three being absent from a
+# fresh checkout. That flag is now gone from .github/workflows/ci.yml, so their
+# disappearance is a build failure rather than an allowance.
+!docs/STIG_CHECKLIST.md
+!docs/TEST_PLAN.md
+!docs/SYSTEM_SECURITY_PLAN.md
+*_SUMMARY*.md
+*_BUGFIXES*.md
+*_FIXES*.md
+*_DEMO*.md
+*_REPORT*.md
+*_GUIDE*.md
+*_OPTIMIZATION*.md
+*_MATRIX*.md
+*_ANALYSIS*.md
+PORTING_*.md
+SPILLAGE_*.md
+
+# Keep these public docs:
+# README.md
+# INSTALL.md
+# VIM_QUICK_REFERENCE.md
+# internal/*/README.md (package docs)
+# internal/*/QUICKSTART.md (package docs)
+# docs/OPENROUTER_FREE_MODELS.md
+
+# Research evaluation artifacts
+research_test_reports/
+test_quality_report.py
+test_research_reports.sh
+run_research_eval.sh
+
+# SearxNG local config
+searxng/
+
+# sandbox/Dockerfile WAS IGNORED HERE UNTIL WAVE 64 (FINISH.md P0-2128), under
+# the comment "Docker sandbox Dockerfile (local dev)". It is not local dev. It
+# is the recipe for rigrun-sandbox:latest -- the image [[P0-1631]] found that
+# nothing on earth builds -- it carries the AGPL header, electron-builder.yml
+# ships it as an extraResources payload, and image.go reads it at runtime to
+# provision the image. Ignoring it meant every clone of this repository got a
+# packaging config pointing at a file the repository does not contain.
+
+# LaTeX test artifacts
+internal/research/testdata_report.*
+rigrun-server

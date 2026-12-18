@@ -1,0 +1,85 @@
+# RigRun TRL 5 Integration Test Environment
+# Provides Ollama + RigRun in a simulated operational environment
+
+services:
+  ollama:
+    image: ollama/ollama:0.17.5
+    ports:
+      - "11434:11434"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    volumes:
+      - ollama-models:/root/.ollama
+
+  model-setup:
+    image: ollama/ollama:0.17.5
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        OLLAMA_HOST=http://ollama:11434 ollama pull tinyllama
+        echo "Model setup complete"
+    restart: "no"
+
+  rigrun-test:
+    build:
+      context: ..
+      dockerfile: test/Dockerfile
+    depends_on:
+      model-setup:
+        condition: service_completed_successfully
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - RIGRUN_TEST_INTEGRATION=1
+      - RIGRUN_OFFLINE_MODE=0
+      - RIGRUN_USER_ID=test-soldier
+    working_dir: /app
+    command: >
+      go test -v -race -tags integration
+      -timeout 10m
+      ./internal/ollama/
+      ./internal/cloud/
+      ./internal/...
+
+  # Air-gapped test variant (SC-7 validation)
+  # Uses -tags airgap build constraint and RIGRUN_OFFLINE_MODE=1 to simulate
+  # air-gap at the application level. Stays on rigrun-test-net so it can reach
+  # Ollama (which it needs for local-model tests).
+  rigrun-airgap-test:
+    build:
+      context: ..
+      dockerfile: test/Dockerfile
+      args:
+        - GOFLAGS=-tags=airgap
+    depends_on:
+      model-setup:
+        condition: service_completed_successfully
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - RIGRUN_TEST_INTEGRATION=1
+      - RIGRUN_OFFLINE_MODE=1
+      - RIGRUN_PARANOID_MODE=1
+      - RIGRUN_USER_ID=test-soldier-airgap
+    networks:
+      - rigrun-test-net
+    working_dir: /app
+    command: >
+      go test -v -race -tags integration,airgap
+      -timeout 5m
+      -run "TestIntegration_Offline|TestAC4"
+      ./internal/...
+    profiles:
+      - airgap
+
+volumes:
+  ollama-models:
+
+networks:
+  rigrun-test-net:
+    driver: bridge

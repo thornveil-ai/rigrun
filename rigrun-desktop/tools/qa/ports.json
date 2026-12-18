@@ -1,0 +1,71 @@
+{
+  "$comment": [
+    "FINISH.md P4-8. Every localhost port this repo's tooling binds, in one file.",
+    "Read by playwright.reachability.config.ts, playwright.qa.config.ts,",
+    "tools/qa/serve-static.mjs and tools/qa/warm-dev.mjs, and checked by",
+    "tools/__tests__/ports.test.ts. Two entries may not share a port, and a",
+    "server may not bind a port an entry of a different kind owns.",
+    "",
+    "kind is load-bearing, not documentation: 'next-dev' ports are compiled on",
+    "demand and are the only ones the reachability crawl can read a module",
+    "registry out of; 'static' serves a finished export. Answering one with the",
+    "other is the defect this file exists to make impossible.",
+    "",
+    "'backend-stub' (P0-61) is answered by tools/qa/stub-backend.mjs, an API",
+    "fixture standing in for the Go server. It is declared here for the same",
+    "reason the Next ports are: the P0-61 proof asserts that a dev server",
+    "pointed at THIS port reached it and never reached the default 8787, and a",
+    "second server quietly claiming either port would make that proof lie."
+  ],
+  "app": {
+    "port": 3456,
+    "kind": "next-dev",
+    "why": "the desktop app's own dev server, usually with an Electron window attached — never claim this one"
+  },
+  "e2e": {
+    "port": 3460,
+    "kind": "next-dev",
+    "why": "the default `npm run e2e` feature suite, out of .next-e2e — it must never share the app server on 3456"
+  },
+  "qaStatic": {
+    "port": 3457,
+    "kind": "static",
+    "why": "tools/qa/serve-static.mjs, serving out-qa/ for the QA capture and dead-control passes"
+  },
+  "backendIsolation": {
+    "port": 3461,
+    "kind": "next-dev",
+    "why": "playwright.backend-isolation.config.ts — a dev server deliberately pointed at a NON-default backend, out of .next-backend-isolation (FINISH.md P0-61)"
+  },
+  "backendIsolationStub": {
+    "port": 8796,
+    "kind": "backend-stub",
+    "why": "tools/qa/stub-backend.mjs — the non-default backend P0-61's dev server proxies to; an API stub, so no Next server may ever claim it"
+  },
+  "qaCaptureBackend": {
+    "port": 8798,
+    "kind": "backend-stub",
+    "why": "tools/qa/stub-backend.mjs — the backend the QA capture seeds rigrun_backend_url at (FINISH.md P0-1651). The capture used to name :8099, which nothing in this repo binds and which is absent from this file; on the owner's box Docker Desktop answered it 200 {\"service\":\"development-service\"}, so the screenshot pass that produces this project's visual evidence had its readiness probe answered by Docker. A capture needs a backend that ANSWERS — seeding the default 8787 left six of sixteen screens unrendered — so it gets a declared one that this config starts, whose responses carry x-rigrun-stub-backend and so can say who answered"
+  },
+  "qaRealBackend": {
+    "port": 8795,
+    "kind": "real-backend",
+    "why": "tools/qa/start-backend.mjs — the ONE port a lane may start a real rigrun-server.exe on. FINISH.md P0-1658: lane 61F needed a backend, this file offered none, so it invented :8799 — an UNREGISTERED port, the one case the registry cannot refuse. Something already held it, the server logged `cannot bind`, and thirty minutes of /health evidence described a stranger's process. A rule that forbids unregistered ports must name a registered one, or the next lane invents another",
+    "readers": ["tools/qa/start-backend.mjs"]
+  },
+  "e2eWriteGuard": {
+    "port": 8797,
+    "kind": "write-guard",
+    "why": "tools/qa/write-guard.mjs — the read-only proxy every `next dev` harness server is pointed at (FINISH.md P0-156), so no spec can write into the developer's real backend or its tamper-evident audit chain"
+  },
+  "reachabilityCrawl": {
+    "port": 3458,
+    "kind": "next-dev",
+    "why": "the reachability crawl, hammered by design, out of .next-reachability"
+  },
+  "reachabilitySurfaces": {
+    "port": 3459,
+    "kind": "next-dev",
+    "why": "the wired-surface checks, kept idle through the crawl, out of .next-reachability-surfaces"
+  }
+}

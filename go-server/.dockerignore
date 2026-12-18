@@ -1,0 +1,45 @@
+# Binaries
+*.exe
+*.exe~
+rigrun
+rigrun-serve
+rigrun-server.exe
+serve.exe
+
+# Version control
+.git
+.github
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+dist/
+build/
+coverage.out
+coverage.html
+
+# Local config and secrets
+.env*
+!.env.example
+config.local.toml
+.rigrun/
+
+# Logs
+*.log
+logs/
+
+# Test / dev artifacts
+archive/
+pentest/
+research_test_reports/
+.aider*
+.serena/
+
+# OS files
+.DS_Store
+Thumbs.db

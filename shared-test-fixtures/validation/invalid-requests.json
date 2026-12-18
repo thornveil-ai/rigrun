@@ -1,0 +1,180 @@
+[
+  {
+    "id": "missing_content",
+    "description": "Missing required content field",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440000"
+    },
+    "expectedStatus": 422,
+    "expectedError": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation",
+      "fieldErrors": [
+        {
+          "field": "content",
+          "message": "content is required",
+          "code": "required"
+        }
+      ]
+    }
+  },
+  {
+    "id": "content_too_long",
+    "description": "Content exceeds 100000 character limit",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "content": "<100001 characters of text>"
+    },
+    "contentLength": 100001,
+    "expectedStatus": 422,
+    "expectedError": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation",
+      "fieldErrors": [
+        {
+          "field": "content",
+          "message": "content must be at most 100000 characters",
+          "code": "max_length"
+        }
+      ]
+    }
+  },
+  {
+    "id": "invalid_conversation_id",
+    "description": "conversation_id is not a valid UUID",
+    "payload": {
+      "conversation_id": "not-a-valid-uuid",
+      "content": "Hello"
+    },
+    "expectedStatus": 422,
+    "expectedError": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation",
+      "fieldErrors": [
+        {
+          "field": "conversation_id",
+          "message": "conversation_id must be a valid UUID",
+          "code": "invalid_format"
+        }
+      ]
+    }
+  },
+  {
+    "id": "invalid_role",
+    "description": "Invalid role value",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "content": "Hello",
+      "role": "admin"
+    },
+    "expectedStatus": 422,
+    "expectedError": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation",
+      "fieldErrors": [
+        {
+          "field": "role",
+          "message": "role must be one of: user, assistant, system",
+          "code": "invalid_enum"
+        }
+      ]
+    }
+  },
+  {
+    "id": "missing_conversation_id",
+    "description": "Missing required conversation_id for message send",
+    "payload": {
+      "content": "Hello"
+    },
+    "expectedStatus": 422,
+    "expectedError": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation",
+      "fieldErrors": [
+        {
+          "field": "conversation_id",
+          "message": "conversation_id is required",
+          "code": "required"
+        }
+      ]
+    }
+  },
+  {
+    "id": "invalid_max_tier",
+    "description": "Invalid max_tier value",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "content": "Hello",
+      "max_tier": "platinum"
+    },
+    "expectedStatus": 422,
+    "expectedError": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation",
+      "fieldErrors": [
+        {
+          "field": "max_tier",
+          "message": "max_tier must be one of: free, pro, enterprise",
+          "code": "invalid_enum"
+        }
+      ]
+    }
+  },
+  {
+    "id": "empty_content",
+    "description": "Empty content string",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "content": ""
+    },
+    "expectedStatus": 422,
+    "expectedError": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation",
+      "fieldErrors": [
+        {
+          "field": "content",
+          "message": "content must not be empty",
+          "code": "min_length"
+        }
+      ]
+    }
+  },
+  {
+    "id": "negative_temperature",
+    "description": "Temperature below valid range",
+    "payload": {
+      "conversation_id": "550e8400-e29b-41d4-a716-446655440000",
+      "content": "Hello",
+      "temperature": -0.5
+    },
+    "expectedStatus": 422,
+    "expectedError": {
+      "type": "https://api.rigrun.com/errors/validation-error",
+      "title": "Validation Error",
+      "status": 422,
+      "detail": "Request body failed validation",
+      "fieldErrors": [
+        {
+          "field": "temperature",
+          "message": "temperature must be between 0.0 and 2.0",
+          "code": "out_of_range"
+        }
+      ]
+    }
+  }
+]

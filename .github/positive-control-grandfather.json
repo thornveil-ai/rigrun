@@ -1,0 +1,107 @@
+{
+  "_": [
+    "FINISH.md P3-190. Exemptions for check-positive-controls.mjs.",
+    "",
+    "Two kinds of entry, and the difference is the whole point of the file.",
+    "",
+    "  control  -- a FALSE POSITIVE of the name rule. The positive control is",
+    "              already in the file; it just is not a separately NAMED test,",
+    "              so a name scanner cannot see it. The string is verified on",
+    "              every run: delete the control and this entry fails.",
+    "",
+    "  owner+needs -- a REAL GAP. Nothing in the file proves the mechanism can",
+    "              succeed. `needs` names the control that is owed.",
+    "",
+    "The gate also fails when a listed file stops being flagged, or stops",
+    "existing. The list only shrinks.",
+    "",
+    "37D triaged twelve flagged files on 2026-09-10. Three were real gaps that",
+    "got real controls in the same session and are NOT listed here:",
+    "ac4_audit_http_test.go (the P0-88 case that motivated the rule),",
+    "elite/detached_context_test.go (an AST guard that passed while inspecting",
+    "nothing), and cache/cwd_cache_test.go.",
+    "",
+    "65D re-read all nine entries on 2026-09-20 and checked each claim against",
+    "the file rather than against the reason string. Every `control` entry is",
+    "still true and every `owner+needs` gap is still open -- but all four gaps",
+    "are owned by `37D`, a WAVE-37 lane, and this is wave 65. A lane id is not",
+    "an owner once the lane is gone; twenty-eight waves is how long a `needs`",
+    "has gone unclaimed. If this list is to shrink, those four need a person.",
+    "",
+    "65D also found a THIRD category the two above do not cover: a positive",
+    "control that IS a separately named test and that the NAME RULE ITSELF",
+    "misread, because a negated refusal ('An Available Manager Is Not Refused')",
+    "matches the refusal vocabulary. Those do not belong here -- grandfathering",
+    "them would file a classifier bug as a test debt. check-positive-controls.mjs",
+    "now treats a negated refusal as an allowance, which removed",
+    "p0-353_missing_docker_test.go and p0-1746 from the flagged set without an",
+    "exemption. Each was mutation-proved first."
+  ],
+  "entries": [
+    {
+      "file": "go-server/internal/tools/executor_permission_test.go",
+      "reason": "FALSE POSITIVE. All four test names are refusals, but TestExecuteApproved_SatisfiesAskButNotNever asserts BOTH polarities in one body: an approved AskTool must run, and a NeverTool must not. TestExecuteApproved_HonoursPathBasedDenial does the same with /tmp/ordinary against /etc/secret.",
+      "control": "a human approved this call and it was refused anyway"
+    },
+    {
+      "file": "go-server/internal/chat/store_key_race_test.go",
+      "reason": "FALSE POSITIVE. TestInitializeRefusesToOverwriteAnExistingKey does not stop at the refusal -- it then decrypts the conversation sealed before the refused Initialize, and builds a third manager and decrypts again. A key store that refused everything would fail those.",
+      "control": "a freshly-loaded manager cannot open what the first one sealed"
+    },
+    {
+      "file": "go-server/cmd/serve/template_store_wiring_test.go",
+      "reason": "FALSE POSITIVE. The single test is named for what must not happen, but its body asserts that BOTH template directories exist, are directories, and are at the expected paths. A wiring that produced nothing at all fails it.",
+      "control": "does not exist at %s"
+    },
+    {
+      "file": "go-server/internal/server/share_unmarked_test.go",
+      "reason": "FALSE POSITIVE, and the wave lead's own file. The controls are TABLE ROWS: three `wantBlocked: false` cases pin that a genuinely unclassified conversation still shares. A share gate that blocked everything fails on the first of them. `t.Run(tc.name, ...)` takes a variable, so the scanner sees exactly one named test -- the refusal-named function -- and none of the rows.",
+      "control": "{\"unclassified\", \"unclassified\", false}"
+    },
+    {
+      "file": "go-server/internal/server/noauth_not_admin_test.go",
+      "owner": "37D",
+      "needs": "REAL GAP. Every assertion is a refusal: scoped routes 401 under -no-auth, injected claims carry no admin role, POST /v1/files is 401. A server that 401'd every request passes all three. The control owed is an AUTHENTICATED admin request reaching those same routes in the same test, so the 401s mean 'refused' rather than 'unreachable'. Not written here because it needs the auth fixture from the authenticated suite, which is a larger edit than this wave's scope."
+    },
+    {
+      "file": "go-server/internal/tools/shared_executor_race_test.go",
+      "owner": "37D",
+      "needs": "REAL GAP. Both tests are refusals -- concurrent calls all hit the denylist, and Execute must not mutate the shared executor. Nothing asserts that a PERMITTED command runs through the same shared BashExecutor. An executor whose denylist matched everything passes both. The control owed is one benign command executing cleanly on the shared instance, ideally concurrently with the denied ones."
+    },
+    {
+      "file": "go-server/internal/cli/audit_integrity_unconfigured_test.go",
+      "owner": "37D",
+      "needs": "REAL GAP. The whole file is 'with NO key configured, the command must not accuse'. Nothing shows that WITH a key configured it does evaluate and report a verdict, so a verify-integrity that could never evaluate anything passes. The control owed is the same spawned binary with RIGRUN_AUDIT_HMAC_KEY set, asserting a real verdict and exit 0. Deferred because this file builds and spawns the real rigrun binary and belongs in the system lane before it grows a second case."
+    },
+    {
+      "file": "go-server/internal/cloud/airgap_test.go",
+      "owner": "37D",
+      "needs": "REAL GAP THAT CANNOT BE CLOSED IN THIS FILE. It is behind `//go:build airgap`, so the permitted path -- a cloud request succeeding in a normal build -- is not compilable here by construction. The control has to be the non-airgap build asserting the same guard PERMITS, and the pair only means something if CI runs both tags. Worth noting that this gate walked the file even though the default build never compiles it."
+    },
+    {
+      "file": "go-server/internal/security/boundary_enforcement_test.go",
+      "reason": "FALSE POSITIVE. All three names read as refusals ('Does Not Deadlock', 'Blocks And Allows', 'Cannot Cover') and the control is the ALLOW half of TestBoundaryTransportBlocksAndAllows plus two `wantAllowed: true` table rows. 65D proved it: mutating ValidateDestination to return (false, ...) unconditionally -- the policy as a wall -- fails TestBoundaryTransportBlocksAndAllows AND TestDefaultAllowListCannotCoverTheProductsRealEgress, while TestValidateDestinationDoesNotDeadlock stays green. 'Blocks And Allows' is a both-polarity name and no name scanner can read it.",
+      "control": "the default policy denies the local model server on port"
+    },
+    {
+      "file": "go-server/internal/security/p0_260_nonce_fails_closed_test.go",
+      "reason": "FALSE POSITIVE. TestNonceIsNotDeterministicAcrossProcessRestarts runs with entropy WORKING: it mints two nonces, fails if either returns an error, and asserts both are NonceSize. 65D proved it: a generateUniqueNonce that returns an error unconditionally -- the minter as a wall -- fails that test, while TestTwoProcessStartsWithNoEntropyDoNotAgreeOnANonce stays green.",
+      "control": "nonce sizes %d and %d; want %d"
+    },
+    {
+      "file": "go-server/internal/server/authapi/p0_980_the_stored_record_is_not_the_response_test.go",
+      "reason": "FALSE POSITIVE, and the file labels its own control `// Control:`. TestListAPIKeysDoesNotShipTheKeyHash creates two keys -- one that never expires, one that does -- takes a 200, and asserts the second still sends its expiry, so the null assertions cannot be met by nulling the field. 65D proved it: hardcoding APIKeyView.ExpiresAt to nil fails that test alone; the other three in the file pass.",
+      "control": "a key WITH an expiry must still send it; expires_at came back null"
+    },
+    {
+      "file": "go-server/internal/server/p0_241_files_are_not_public_test.go",
+      "reason": "FALSE POSITIVE. TestP0241_AnonymousDownloadIsRefused writes real bytes to disk and takes the OWNER's download first -- 200 with the exact byte count -- so that the non-owner 404 and the anonymous 404 differ from it only by identity. 65D proved it: forcing handleDownloadFile's ownership branch to refuse every request fails that test, while TestP0241_FilesPrefixMustNotBePublic stays green.",
+      "control": "owner got %d with %d bytes, want 200 with %d"
+    },
+    {
+      "file": "go-server/internal/sandbox/p0_2321_the_staleness_label_test.go",
+      "reason": "FALSE POSITIVE. The single test drives BOTH directions and asserts the build COUNTER in each: an unchanged recipe must not rebuild, and a changed one must, exactly once. Flagged only because the name ends \"Does Not\" -- the both-polarity blind spot 65D deliberately left narrow rather than widening the name rule until it un-flags real gaps. Entry specified by 65D (P3-2389), applied by the lead once 65A landed, because an entry pointing into another lane s in-flight file goes stale the moment that lane renames a test.",
+      "control": "AN UNCHANGED RECIPE TRIGGERED A REBUILD"
+    }
+  ]
+}

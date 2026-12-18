@@ -1,0 +1,750 @@
+/* Copyright (c) 2024-2026 Jesse Morgan */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* RigRun Design System - CSS Custom Properties
+ * Generated from design-system/tokens.json
+ */
+
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+@layer base {
+  :root {
+    /* How wide a line of chat is allowed to get.
+     *
+     * 680px is roughly 75 characters at the 15px body size, which is the
+     * comfortable reading measure and the reason every serious chat app caps
+     * this. What was wrong before was not the number, it was that the number
+     * was a literal repeated in ten components: on a 5120px ultrawide the
+     * column became a sliver in four thousand pixels of dead space, with
+     * nothing a user could do about it. One variable, one setting.
+     */
+    --chat-measure: 820px;
+
+    /* Text colour contract — see src/app/__tests__/design-token-contrast.test.ts
+     *
+     * A text token is not "AA compliant"; a text/surface PAIR is. The previous
+     * pass fixed --c-text-secondary against --c-bg-primary only, recorded the
+     * one passing ratio in a comment, and shipped — while the same token sat at
+     * 4.25:1 on --c-bg-secondary, 3.94:1 on --c-bg-tertiary and 3.82:1 on
+     * --c-bg-hover. A crawl of the running app found text-secondary rendering on
+     * four different surfaces and text-tertiary on two, so "the background" was
+     * never a single thing.
+     *
+     * The rule this file now holds to: every token used as a text colour clears
+     * WCAG AA 4.5:1 against EVERY token used as a surface, in its own theme.
+     * The test enumerates both sets and checks the full cross-product, so a new
+     * surface or a nudged hex fails there rather than in someone's eyes.
+     *
+     * --c-accent is the one that needed more than a value change, and it is
+     * why the light theme moved. It does three jobs: brand fill under light
+     * text (~40 sites), brand fill under dark text (a handful), and a text
+     * colour in its own right (~82 `color:` sites). At #4DACB0 it failed AA in
+     * every one of them in light theme — 2.14:1 to 2.47:1 as text, and 2.36:1
+     * under the near-white label of its own primary button. The live crawl,
+     * once its theme switch was repaired, found 27 instances across the
+     * sixteen screens and this token was the sole cause of all of them.
+     *
+     * A mid-tone teal cannot carry both a near-white and a near-black
+     * foreground, so one of the two had to move. The fill moved: in LIGHT the
+     * accent is now #2E676A, which reads 4.61:1 as text on the darkest neutral
+     * surface and 5.66:1 under --c-bg-primary labels. DARK is untouched at
+     * #4DACB0, where it already cleared 4.99:1 — the app's default theme looks
+     * exactly as it did. Anything that put DARK text on the accent fill has to
+     * use --c-bg-primary like the other forty sites do; the light-theme shade
+     * is a judgement call and easy to retune, the constraint it satisfies is
+     * not.
+     */
+    /* Hex color tokens for inline styles (light theme — steel teal family) */
+    --c-bg-primary: #EDF1F3;
+    --c-bg-surface: #F3F6F7;
+    --c-bg-hover: #E0E7EA;
+    --c-border: #D2DCDF;
+    --c-text-primary: #1A2226;
+    --c-text-secondary: #424F53;
+    --c-accent: #2E676A;
+    /* FINISH.md P3-120. The foreground that sits ON an accent fill. The
+       settings toggle painted its knob --c-text-primary in both states, so
+       switching ON took the knob from 10.10:1 against the off track to
+       2.51:1 against the accent -- under WCAG 1.4.11's 3:1 for a UI
+       component, and DARKER than the off state, so an ON switch scanned as
+       off. 5.92:1 here. The dark theme had the same defect at 2.21:1 and the
+       row named only light, so both are measured in
+       p3-120-an-on-switch-reads-as-on.test.tsx rather than reasoned about. */
+    --c-accent-foreground: #F3F6F7;
+    --c-toggle-track: #C5CED2;
+
+    /* Extended tokens (light). These were used across the app but never
+       defined, so `var(--c-...)` dropped the declaration and elements fell
+       back to inherited colors (broken text hierarchy, invisible modal
+       scrims). Defined here from the steel-teal palette. */
+    --c-text-tertiary: #536165;
+    --c-bg-secondary: #E7EDEF;
+    --c-bg-tertiary: #DBE3E6;
+    --c-bg-elevated: #FFFFFF;
+    --c-accent-hover: #25595C;
+    /* Kept in step with --c-accent above. Currently referenced nowhere, which is
+       exactly why it would have been missed. */
+    --c-accent-rgb: 46, 103, 106;
+    --c-warning: #7F5614;
+    --c-error: #BD1010;
+    --c-overlay: rgba(20, 26, 29, 0.5);
+    --c-danger-bg: #FBE3E3;
+    --c-success-bg: #E4F6EB;
+    --c-classification-unclass-bg: #E4F6EB;
+    --c-classification-cui-bg: #FBF1DD;
+    --c-classification-cui-text: #7E570F;
+    --c-classification-classified-bg: #FBE3E3;
+
+    --background: 195 14% 94%;
+    --foreground: 195 14% 12%;
+    --card: 195 10% 96%;
+    --card-foreground: 195 14% 12%;
+    --popover: 195 10% 96%;
+    --popover-foreground: 195 14% 12%;
+    --primary: 178 35% 42%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 178 20% 48%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 195 10% 92%;
+    --muted-foreground: 195 8% 42%;
+    --accent: 195 10% 92%;
+    --accent-foreground: 195 14% 12%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 195 10% 86%;
+    --input: 195 10% 86%;
+    --ring: 178 35% 42%;
+    --radius: 0.5rem;
+    --surface-variant: 195 8% 92%;
+    --surface-hover: 195 10% 88%;
+    --text-secondary: 195 8% 42%;
+    --text-tertiary: 195 6% 46%;
+    --primary-hover: 178 35% 36%;
+    --primary-muted: 178 35% 42% / 0.08;
+    --border-subtle: 195 8% 90%;
+    --code-background: 195 8% 93%;
+    --user-bubble: 195 12% 88%;
+    --assistant-bubble: 195 10% 94%;
+    --input-background: 195 10% 90%;
+    --scrollbar: 195 6% 78%;
+    --selection: 178 35% 42% / 0.15;
+    --consent-amber: 42 100% 50%;
+    --banner-unclassified: 142 64% 49%;
+    --banner-cui: 48 96% 47%;
+    --banner-classified: 0 78% 51%;
+    --c-danger: #BD1010;
+    --c-danger-hover: #991B1B;
+    --c-success: #136D34;
+    --duration-instant: 100ms;
+    --duration-fast: 150ms;
+    --duration-normal: 200ms;
+    --duration-slow: 300ms;
+    --duration-slower: 500ms;
+    --ease: cubic-bezier(0.25, 0.1, 0.25, 1.0);
+    --ease-in: cubic-bezier(0.42, 0, 1, 1);
+    --ease-out: cubic-bezier(0, 0, 0.58, 1);
+    --ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-spring-gentle: cubic-bezier(0.22, 1.0, 0.36, 1);
+  }
+
+  [data-theme="dark"] {
+    /* Hex color tokens for inline styles (dark theme) */
+    --c-bg-primary: #141A1D;
+    --c-bg-surface: #1A2326;
+    --c-bg-hover: #243035;
+    --c-border: #1E2A2D;
+    --c-text-primary: #E1ECE8;
+    --c-text-secondary: #A4B1AD;
+    --c-accent: #4DACB0;
+    /* P3-120, dark half: 6.56:1 on #4DACB0, against 2.21:1 before. */
+    --c-accent-foreground: #141A1D;
+    --c-toggle-track: #2E3C42;
+
+    /* Extended tokens (dark) — mirror of the light set (see :root note). */
+    --c-text-tertiary: #879CA0;
+    --c-bg-secondary: #1E282B;
+    --c-bg-tertiary: #222E32;
+    --c-bg-elevated: #232F33;
+    --c-accent-hover: #5FC0C4;
+    --c-accent-rgb: 77, 172, 176;
+    --c-warning: #E0A84D;
+    --c-error: #F87171;
+    --c-overlay: rgba(0, 0, 0, 0.6);
+    --c-danger-bg: #3A1D1D;
+    --c-success-bg: #14321F;
+    --c-classification-unclass-bg: #14321F;
+    --c-classification-cui-bg: #3A2D1D;
+    --c-classification-cui-text: #E0A84D;
+    --c-classification-classified-bg: #3A1D1D;
+
+    --background: 195 16% 10%;
+    --foreground: 170 12% 90%;
+    --card: 195 14% 13%;
+    --card-foreground: 170 12% 90%;
+    --popover: 195 14% 13%;
+    --popover-foreground: 170 12% 90%;
+    --primary: 178 35% 49%;
+    --primary-foreground: 170 12% 90%;
+    --secondary: 178 20% 55%;
+    --secondary-foreground: 170 12% 90%;
+    --muted: 195 14% 17%;
+    --muted-foreground: 170 6% 53%;
+    --accent: 195 14% 17%;
+    --accent-foreground: 170 12% 90%;
+    --destructive: 1 82% 63%;
+    --destructive-foreground: 170 12% 90%;
+    --border: 195 14% 17%;
+    --input: 195 14% 17%;
+    --ring: 178 35% 49%;
+    --radius: 0.5rem;
+    --surface-variant: 195 12% 17%;
+    --surface-hover: 195 16% 20%;
+    --text-secondary: 170 5% 63%;
+    --text-tertiary: 170 5% 44%;
+    --primary-hover: 178 35% 56%;
+    --primary-muted: 178 35% 49% / 0.15;
+    --border-subtle: 195 14% 14%;
+    --code-background: 195 14% 11%;
+    --user-bubble: 195 18% 18%;
+    --assistant-bubble: 195 14% 13%;
+    --input-background: 195 12% 17%;
+    --scrollbar: 195 14% 19%;
+    --selection: 178 35% 49% / 0.2;
+    --consent-amber: 42 100% 50%;
+    --banner-unclassified: 142 64% 49%;
+    --banner-cui: 48 96% 47%;
+    --banner-classified: 0 78% 51%;
+    --c-danger: #F87171;
+    --c-danger-hover: #FCA5A5;
+    --c-success: #4ADE80;
+  }
+}
+
+/* Font family overrides based on user preference */
+@layer base {
+  [data-font="sans"] {
+    --font-chat: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  [data-font="system"] {
+    --font-chat: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  [data-font="dyslexic"] {
+    --font-chat: 'OpenDyslexic', 'Comic Sans MS', cursive, sans-serif;
+  }
+
+  [data-font="serif"] {
+    --font-chat: 'Times New Roman', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  }
+
+  /* Default chat body matches the app chrome (Inter / system sans) instead of a
+   * dated serif inside a modern sans shell. Serif is an explicit opt-in above. */
+  [data-font="default"],
+  :root {
+    --font-chat: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+}
+
+/* Ensure the MarkdownRenderer prose and any rendered assistant bubble
+ * content picks up the chat font — this means **bold** shows as bolded
+ * serif, not raw markers. Matches the message-bubble wrapper class. */
+.rigrun-bubble-content,
+.rigrun-bubble-content p,
+.rigrun-bubble-content li,
+.rigrun-bubble-content blockquote,
+.prose,
+.prose p,
+.prose li,
+.prose blockquote {
+  font-family: var(--font-chat);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* FINISH.md P3-61 — ligatures off on EVERY code surface, not just this file's.
+ *
+ * The rule below it sets the code font for the two prose containers. That is
+ * not where most code in this product is drawn: NINE other sites set
+ * 'JetBrains Mono' of their own, in inline styles and component style blocks —
+ * the transcript's own inline-code rule (message-bubble), the composer
+ * (tiptap-editor), the code / HTML / artifact source panels, the research
+ * report, and the tool-approval dialog, which is the surface where a user
+ * approves a shell command and therefore the one where a rendered glyph that
+ * is not in the command matters most.
+ *
+ * Fixing only the styled-prose rule would have been a fix asserted against the
+ * stylesheet rather than against the product. Every one of those nine draws
+ * into a <pre> or a <code>, so the correct scope is the ELEMENTS, once, here —
+ * and `font-variant-ligatures` / `font-feature-settings` are separate
+ * properties from `font-family`, so an inline `fontFamily` does not override
+ * this.
+ *
+ * NOT set on :root. Both properties inherit, and turning ligatures off
+ * globally would also disable the ordinary fi/fl ligatures in Inter, which are
+ * good typography in prose and substitute nothing a reader has to retype.
+ */
+code,
+pre,
+kbd,
+samp {
+  font-variant-ligatures: none;
+  font-feature-settings: 'calt' 0, 'liga' 0, 'clig' 0;
+}
+
+/* Code blocks stay monospace regardless of chat font preference.
+ *
+ * FINISH.md P3-61 — ligatures OFF, and this is a correctness rule rather than
+ * a typographic taste.
+ *
+ * JetBrains Mono ships programming ligatures enabled by default, so with no
+ * declaration here a Go block rendered `for i := 0; i <= len(xs); i++` as
+ * `i ≤ len(xs)`, and `==` as a single `═` glyph — in fenced blocks, inline
+ * spans and table cells alike. `!=`, `->`, `>=`, `=>` and `<-` substitute the
+ * same way.
+ *
+ * For a tool whose main job is reading code back to a person, showing a
+ * character that is not in the file is wrong twice over: the reader cannot
+ * search their editor for what they are looking at, and `≤` is not ASCII, so
+ * copying the rendered glyph out of the transcript produces source that does
+ * not compile.
+ *
+ * `font-variant-ligatures: none` is the CSS-level switch and covers common and
+ * discretionary ligatures; `font-feature-settings` disables the OpenType
+ * features (`calt`, `liga`, `clig`) directly, which is what older shapers and
+ * Chromium's own `calt`-default actually read. Both, because they are not the
+ * same knob and the font enables the substitution through `calt`.
+ */
+.rigrun-bubble-content code,
+.rigrun-bubble-content pre,
+.prose code,
+.prose pre {
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-variant-ligatures: none;
+  font-feature-settings: 'calt' 0, 'liga' 0, 'clig' 0;
+}
+
+/* Apply chat font to message content */
+[data-font] .prose,
+[data-font] [role="textbox"],
+[data-font] [data-testid="message-textarea"] {
+  font-family: var(--font-chat);
+}
+
+/* Minimum tap target — FINISH.md P3-8.
+ *
+ * 24x24 CSS px, which is WCAG 2.2 SC 2.5.8 (Target Size, Minimum) at AA and
+ * also the threshold the QA harness measures against
+ * (apps/desktop/e2e/qa-capture.spec.ts). The QA report's prose asks for 44x44;
+ * that is SC 2.5.5 at AAA, and applying it here would be wrong in this layout:
+ * a 44px-tall control inside a 28px conversation-group header overhangs the
+ * rows on either side, and a 44px switch is a slab. Grow to the AA floor, and
+ * grow horizontally where a row has no vertical room to give.
+ *
+ * min-* rather than fixed size so a control that is already large is untouched,
+ * and inline-flex + centring so the icon stays optically centred in the larger
+ * box instead of drifting to a corner.
+ */
+.tap-target {
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Global custom scrollbar — replaces default white scrollbar everywhere */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--scrollbar)) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--scrollbar));
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--scrollbar) / 0.8);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* =========================================================================
+ * RigRun Animation System — Wave 2: Animation Excellence
+ * Every interaction silky smooth, every transition delightful. 60fps.
+ * ========================================================================= */
+
+/* --- Speculative streaming --- */
+@keyframes speculative-pulse {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 0.65; }
+}
+.speculative-text {
+  animation: speculative-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes model-switch-flash {
+  0% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+.model-switch-in {
+  animation: model-switch-flash 0.3s var(--ease-out) forwards;
+}
+
+/* --- Message entrance animations --- */
+@keyframes message-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.message-enter {
+  animation: message-enter 200ms var(--ease-spring-gentle) both;
+}
+
+/* --- Dropdown / menu animations --- */
+@keyframes dropdown-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.dropdown-enter {
+  animation: dropdown-enter 150ms var(--ease-out) both;
+}
+
+/* --- Content panel slide-in --- */
+@keyframes panel-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.panel-slide-in {
+  animation: panel-slide-in 300ms var(--ease-spring-gentle) both;
+}
+
+/* --- Thinking block expand/collapse --- */
+.thinking-expand {
+  overflow: hidden;
+  animation: thinking-reveal 300ms var(--ease-spring-gentle) both;
+}
+@keyframes thinking-reveal {
+  from {
+    opacity: 0;
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    max-height: 2000px;
+  }
+}
+
+/* --- Button micro-interactions --- */
+.btn-press:active {
+  transform: scale(0.97);
+}
+.btn-lift {
+  transition: transform 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.btn-lift:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.btn-lift:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* --- Input focus glow --- */
+.input-glow {
+  transition: box-shadow 200ms var(--ease), border-color 200ms var(--ease);
+}
+.input-glow:focus-within {
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.2);
+  border-color: var(--c-accent) !important;
+}
+
+/* --- Sidebar conversation item --- */
+.sidebar-item {
+  transition: background-color 150ms var(--ease), opacity 200ms var(--ease);
+}
+.sidebar-item-active {
+  position: relative;
+}
+.sidebar-item-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background-color: var(--c-accent);
+  animation: accent-bar-in 200ms var(--ease-spring-gentle) both;
+}
+@keyframes accent-bar-in {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+  to {
+    width: 3px;
+    opacity: 1;
+  }
+}
+
+/* --- Copy success checkmark morph --- */
+@keyframes copy-check {
+  0% { transform: scale(0.5); opacity: 0; }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.copy-check-enter {
+  animation: copy-check 250ms var(--ease-spring) both;
+}
+
+/* --- Mobile sidebar full-width override --- */
+.mobile-sidebar-full > aside {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* --- Onboarding step transitions --- */
+@keyframes step-enter {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.step-enter {
+  animation: step-enter 300ms var(--ease-spring-gentle) both;
+}
+
+/* --- Section fade-in (onboarding → login → app) --- */
+@keyframes fade-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+.fade-in {
+  animation: fade-in 400ms var(--ease-spring-gentle) both;
+}
+
+/* --- Step indicator pulse for active step --- */
+@keyframes step-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4); }
+  50% { box-shadow: 0 0 0 8px hsl(var(--primary) / 0); }
+}
+.step-pulse {
+  animation: step-pulse 2s ease-in-out infinite;
+}
+
+/* --- Progress bar shimmer --- */
+@keyframes progress-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.progress-shimmer {
+  background: linear-gradient(90deg, var(--c-accent) 0%, hsl(var(--primary-hover)) 50%, var(--c-accent) 100%);
+  background-size: 200% 100%;
+  animation: progress-shimmer 1.5s ease-in-out infinite;
+}
+
+/* --- Card selection glow --- */
+.card-selected-glow {
+  box-shadow: 0 0 0 2px var(--c-accent), 0 0 20px hsl(var(--primary) / 0.15);
+}
+
+/* --- Onboarding button hover (pure CSS, replaces manual hover states) --- */
+.onboard-btn {
+  transition: background-color 150ms var(--ease), transform 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.onboard-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  filter: brightness(1.1);
+}
+.onboard-btn:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* --- Reduced motion --- */
+@media (prefers-reduced-motion: reduce) {
+  .message-enter,
+  .dropdown-enter,
+  .panel-slide-in,
+  .thinking-expand,
+  .speculative-text,
+  .model-switch-in,
+  .copy-check-enter,
+  .send-pulse,
+  .streaming-cursor,
+  .rr-typing-dot,
+  .step-enter,
+  .fade-in,
+  .step-pulse,
+  .progress-shimmer {
+    animation: none !important;
+  }
+  .btn-press:active,
+  .btn-lift:hover,
+  .btn-lift:active,
+  .onboard-btn:hover,
+  .onboard-btn:active {
+    transform: none !important;
+  }
+  .sidebar-item,
+  .btn-lift,
+  .input-glow,
+  .onboard-btn {
+    transition: none !important;
+  }
+  .sidebar-item-active::before {
+    animation: none !important;
+    width: 3px;
+    opacity: 1;
+  }
+}
+
+/* Default focus-visible ring color to the brand teal. Tailwind v4 defaults the
+ * ring color to currentColor, which made keyboard focus indicators blend into
+ * text; an explicit ring-<color> utility still overrides this. */
+:root {
+  --tw-ring-color: hsl(var(--ring));
+
+  /* P3-1240. Native form controls default to `accent-color: auto`, which on
+   * this theme paints a checked radio or checkbox in the platform accent --
+   * RED. The 2026-09-15 audit measured it on onboarding step 2: the three
+   * `name="backend-mode"` radios computed `accent-color: auto` and rendered
+   * the product's DANGER colour on the recommended, pre-selected option,
+   * while the `name="model-preference"` radios 200 px below computed
+   * rgb(77, 172, 176) because that one group happened to carry an inline
+   * style. Both assert "checked" identically to any DOM query, so nothing in
+   * this repository could see it.
+   *
+   * Inherited, so this is one declaration rather than a per-control audit,
+   * and every future native control gets it. The seven existing call sites
+   * that set accentColor inline still win; they are now redundant, not wrong. */
+  accent-color: var(--c-accent);
+}
+
+/* The keyboard focus ring, for the same reason and in the same shape as the
+ * accent-color note above: a native default is platform chrome, not this
+ * product's.
+ *
+ * MEASURED in the packaged build, 2026-09-27, with getComputedStyle on the
+ * focused element. The brand accent is rgb(77, 172, 176). The Response Length
+ * range input focused to `outline-style: auto` in rgb(229, 151, 0) -- ORANGE,
+ * a colour that appears nowhere in this design system -- and a `role=switch`
+ * button focused to the same `auto` style in rgb(225, 236, 232), near-white.
+ * Two different rings, neither of them ours, on two controls in one dialog.
+ *
+ * Tailwind's `--tw-ring-color` above does not reach either one: it colours the
+ * `ring-*` utilities, and a control that carries no such utility falls through
+ * to the browser. That is why the Settings tabs looked right (they style their
+ * own focus and draw no outline at all) while the controls beside them did not.
+ *
+ * `:where()` gives this zero specificity, so every existing focus style still
+ * wins -- same bargain P3-1240 struck: the rules that already handle it are now
+ * redundant rather than wrong. Offset so the ring sits outside the control
+ * instead of over its edge.
+ *
+ * This is a consistency fix, not a contrast one: both defaults were legible.
+ * The defect is that the product's own colour was not the one saying where the
+ * keyboard is. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+ * FINISH.md P0-2601 — a hover state a keyboard user can see.
+ *
+ * What this replaces: a JS handler mutating `e.currentTarget.style` from
+ * `onMouseEnter`/`onMouseLeave`. Measured at 506 assignments across 68 view
+ * files at wave 67; LibreChat does it 0 times in 137,000 lines and Open WebUI
+ * 4 times. Four things are wrong with the pattern and only the first is
+ * cosmetic:
+ *
+ *   1. It cannot be themed or transitioned. A style written from JS is not in
+ *      the cascade beside the tokens it is imitating.
+ *   2. React clobbers it. The next re-render writes the `style` prop back, so
+ *      the element is left in whichever half of the pair happened to run last
+ *      and the two handlers stop being inverses of each other.
+ *   3. IT NEVER FIRES FOR A KEYBOARD USER. `mouseenter` is a pointer event.
+ *      Someone tabbing through the app gets the focus ring, and on a control
+ *      whose only other affordance is this background, nothing else — the row
+ *      under the caret and the rows either side of it paint identically.
+ *   4. scripts/validate-contrast.js cannot see it. That gate reads the token
+ *      declarations in this file; a colour assigned at runtime is outside its
+ *      subject, and it says so in its own NOT CHECKED list.
+ *
+ * `:hover, :focus-visible` answers (3) by construction — one declaration
+ * serves the pointer and the keyboard. `:focus-visible` rather than `:focus`
+ * keeps the state off a mouse click, which is the behaviour the pointer half
+ * already had.
+ *
+ * `!important` is load-bearing, not decoration. Every converted site carries
+ * its RESTING colour in a React `style` prop, and an inline declaration beats
+ * any selector in the cascade. `.input-glow:focus-within` above needs it for
+ * the same reason.
+ *
+ * Two classes, because a census of the 506 assignments is dominated by two
+ * idioms: background alone (102 enter / 108 leave) and background plus a
+ * secondary→primary text colour (50 / 53). `rr-hover-fg` is applied
+ * CONDITIONALLY at the sites whose handler read `if (!isActive)`; leaving the
+ * class off is the same statement as leaving the assignment out, and keeps an
+ * active control's accent colour through the hover.
+ *
+ * The transition is declared here rather than assumed: most converted sites
+ * already carry Tailwind's `transition-colors`, but not all of them did, and a
+ * class that only works next to another class is a trap.
+ * --------------------------------------------------------------------------- */
+.rr-hover-bg,
+.rr-hover-fg {
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.rr-hover-bg:hover,
+.rr-hover-bg:focus-visible {
+  background-color: var(--c-bg-hover) !important;
+}
+.rr-hover-fg:hover,
+.rr-hover-fg:focus-visible {
+  color: var(--c-text-primary) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-hover-bg,
+  .rr-hover-fg {
+    transition: none !important;
+  }
+}

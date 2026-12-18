@@ -1,0 +1,247 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# RigRun Production Docker Compose
+#
+# ############################################################################
+# ## UNSUPPORTED AT LAUNCH -- DO NOT FOLLOW THIS FILE EXPECTING A SERVER    ##
+# ############################################################################
+#
+# FINISH.md P0-133. This deployment reports HEALTHY while its published port is
+# never bound, and it does so silently. Measured on a REAL `docker compose up`,
+# not reasoned about:
+#
+#   HostConfig.PortBindings   {"8787/tcp":[{"HostPort":"18787"}]}
+#   NetworkSettings.Ports     {"8787/tcp":[]}
+#   curl http://127.0.0.1:18787/health  ->  000
+#
+# The cause is `internal: true` on the only network below: Docker drops the port
+# mapping without an error, and the container's healthcheck runs INSIDE the
+# container, so it passes. An operator following this file gets a green
+# container serving nobody, and every signal they have says it is fine.
+#
+# WHY IT IS MARKED UNSUPPORTED RATHER THAN FIXED (owner's decision, 2026-09-13).
+# RigRun is a local-first DESKTOP product. This compose path has never been
+# driven end to end by anyone, it is not part of the launch, and fixing it means
+# choosing between two postures nobody has needed yet: ingress requires a
+# non-internal network, which also grants the container the internet egress that
+# `internal: true` was denying. Shipping a deployment that has never worked, so
+# that a stranger can discover it does not, is worse than saying so here.
+#
+# IF YOU FIX IT, the two shapes are already written below and the choice is the
+# posture, not the YAML. Then drive it end to end -- `curl` the published port
+# from the host -- before removing this banner. The healthcheck cannot tell you.
+#
+# Usage (once supported):
+#   docker compose -f docker-compose.production.yml up -d
+#   docker compose -f docker-compose.production.yml logs -f rigrun
+#   docker compose -f docker-compose.production.yml down
+#
+# Build with version injection:
+#   VERSION=$(git describe --tags --always) \
+#   BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+#   GIT_COMMIT=$(git rev-parse --short HEAD) \
+#   docker compose -f docker-compose.production.yml build
+
+services:
+  rigrun:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+      args:
+        VERSION: ${VERSION:-dev}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    image: rigrun:${VERSION:-latest}
+    container_name: rigrun-server
+    restart: unless-stopped
+
+    # --- Port Mapping ---
+    #
+    # ⚠ P3-187, FOUND BUT NOT FIXED HERE. This mapping IS NOT APPLIED. The only
+    # network below is `internal: true`, and Docker silently drops published
+    # ports for a container attached solely to an internal network — verified
+    # live on this file:
+    #   docker inspect: HostConfig.PortBindings {"8787/tcp":[{"HostPort":"18787"}]}
+    #                   NetworkSettings.Ports  {"8787/tcp":[]}
+    #   curl http://127.0.0.1:18787/health → exit 7, connection refused
+    # while `docker ps` reports the container healthy, because the healthcheck
+    # runs INSIDE it. So this profile starts, passes its own health check, and
+    # serves nobody.
+    #
+    # Not fixed here because the fix is a POSTURE DECISION, not a typo. Ingress
+    # requires a non-internal network, and attaching rigrun to one gives it
+    # outbound internet access — which is exactly what the `internal: true`
+    # below is there to prevent. The two available shapes are (a) drop `ports`
+    # and reach the service through a reverse proxy joined to this network, or
+    # (b) split into an internal rigrun↔ollama network plus an ingress network,
+    # accepting that only OLLAMA stays air-gapped. Whoever owns the air-gap
+    # claim in docs/DEPLOYMENT-PROFILES.md should pick.
+    ports:
+      - "${RIGRUN_PORT:-8787}:8787"
+
+    # --- Health Check ---
+    # Native HEALTHCHECK is defined in Dockerfile.production using a compiled-in
+    # Go binary (/usr/local/bin/healthcheck) — no shell, curl, or sidecar needed.
+
+    # --- Dependencies ---
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+    # --- Command: auth-ON posture ---
+    # No -no-auth flag. The Dockerfile default is ["-port","8787"], so JWT
+    # auth is ENFORCED (user routes require a token; admin routes require the
+    # admin scope; config changes additionally require MFA). This is the
+    # documented enterprise posture — contrast docker-compose.local.yml,
+    # which is the loopback developer convenience that runs -no-auth behind
+    # the AC-3 guardrail. See docs/DEPLOYMENT-PROFILES.md.
+    command: ["-port", "8787"]
+
+    # --- Environment ---
+    environment:
+      - RIGRUN_DATA_DIR=/data
+      # P3-187: HOME must land on the mounted volume, and this container did
+      # not start without it.
+      #
+      # The audit log deliberately does NOT follow RIGRUN_DATA_DIR -- it is
+      # pinned to $HOME/.rigrun/audit.log, and the AU-9 write-guard is built
+      # around that path being fixed (docs/RUNBOOK.md, and the note on
+      # internal/envutil's knownPrivateResolvers). The distroless base sets
+      # HOME=/home/nonroot, which is on the image layer, and this service is
+      # `read_only: true`. So the very first start died before it served a
+      # request:
+      #   FATAL: audit logger unavailable: failed to secure audit log
+      #   directory: cannot create /home/nonroot/.rigrun: mkdir
+      #   /home/nonroot/.rigrun: read-only file system
+      # AU-9 fails closed, which is correct -- the profile was simply
+      # undeployable.
+      #
+      # Pointing HOME at the volume fixes it without touching the compliance
+      # decision: the audit log is still at $HOME/.rigrun/audit.log, that path
+      # is now durable, and everything else under internal/security that
+      # resolves its own path off HOME (lockout state, MFA enrolment, incident
+      # records, integrity baselines) becomes durable with it. One volume, one
+      # backup target -- a second volume for the home directory would let an
+      # operator back up `rigrun-data` and still lose the AU-9 chain.
+      - HOME=/data
+      - RIGRUN_LOG_LEVEL=${RIGRUN_LOG_LEVEL:-info}
+      - TZ=${TZ:-UTC}
+      # Point the Go backend at the ollama sidecar. OLLAMA_HOST alone is NOT
+      # read by backend.ConfigFromEnv — the server needs RIGRUN_MODEL_BACKEND +
+      # RIGRUN_BACKEND_URL, or it boots with no reachable inference engine.
+      - RIGRUN_MODEL_BACKEND=ollama
+      - RIGRUN_BACKEND_URL=http://ollama:11434
+      - RIGRUN_DEFAULT_MODEL=${RIGRUN_DEFAULT_MODEL:-gemma4:12b}
+      - OLLAMA_HOST=http://ollama:11434
+      # Bind all interfaces INSIDE the container; the compose port mapping is
+      # the only ingress. Auth is on, so the AC-3 no-auth guardrail does not
+      # apply here.
+      - RIGRUN_BIND_ADDR=0.0.0.0
+      # AU-9: required or the server refuses to start. Provide via
+      # .env.production (do NOT commit a real key).
+      - RIGRUN_AUDIT_HMAC_KEY=${RIGRUN_AUDIT_HMAC_KEY:?set a 64-hex audit HMAC key in .env.production}
+      # Seed an initial admin so the auth-ON deployment is reachable on first
+      # boot. Rotate immediately after first login.
+      - RIGRUN_DEMO_USER=${RIGRUN_ADMIN_USER:-admin}
+      - RIGRUN_DEMO_PASS=${RIGRUN_ADMIN_PASS:?set an initial admin password in .env.production}
+    env_file:
+      - path: .env.production
+        required: false
+
+    # --- Volumes ---
+    volumes:
+      - rigrun-data:/data
+    # Mount config file if it exists on the host
+    # - ./config.production.toml:/data/config.toml:ro
+
+    # --- Resource Limits ---
+    deploy:
+      resources:
+        limits:
+          cpus: "${RIGRUN_CPU_LIMIT:-2.0}"
+          memory: ${RIGRUN_MEM_LIMIT:-512M}
+        reservations:
+          cpus: "0.25"
+          memory: 64M
+
+    # --- Security ---
+    read_only: true
+    tmpfs:
+      - /tmp:size=64M,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+    # --- Network ---
+    networks:
+      - rigrun-internal
+
+    # --- Logging ---
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+        tag: "rigrun|{{.Name}}"
+
+  # -------------------------------------------------------------------------
+  # Ollama sidecar — local LLM inference engine for classification routing.
+  # Models are persisted in the ollama-models volume.
+  # -------------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:0.17.5
+    container_name: rigrun-ollama
+    restart: unless-stopped
+    # Run as non-root by default (UID 1000). Override with OLLAMA_UID=0
+    # and OLLAMA_GID=0 only if GPU drivers require root access.
+    user: "${OLLAMA_UID:-1000}:${OLLAMA_GID:-1000}"
+    environment:
+      - OLLAMA_MODELS=/home/ollama/.ollama/models
+    volumes:
+      - ollama-models:/home/ollama/.ollama
+    networks:
+      - rigrun-internal
+    deploy:
+      resources:
+        limits:
+          cpus: "${OLLAMA_CPU_LIMIT:-4.0}"
+          memory: ${OLLAMA_MEM_LIMIT:-8G}
+        reservations:
+          cpus: "0.5"
+          memory: 1G
+    labels:
+      com.thornveil.rigrun.component: "inference"
+      com.thornveil.rigrun.purpose: "local-llm-inference"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+# ---------------------------------------------------------------------------
+# Volumes
+# ---------------------------------------------------------------------------
+volumes:
+  rigrun-data:
+    driver: local
+    labels:
+      com.thornveil.rigrun.purpose: "persistent-data"
+      com.thornveil.rigrun.backup: "required"
+  ollama-models:
+    driver: local
+    labels:
+      com.thornveil.rigrun.purpose: "ollama-model-storage"
+      com.thornveil.rigrun.backup: "optional"
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+networks:
+  rigrun-internal:
+    driver: bridge
+    internal: true  # Air-gapped: rigrun must NOT reach the internet
+    labels:
+      com.thornveil.rigrun.purpose: "service-network"

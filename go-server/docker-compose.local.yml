@@ -1,0 +1,158 @@
+# Copyright (c) 2024-2026 Jesse Morgan
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# RigRun desktop backend — LOCAL containerized runtime (laptop).
+# Replaces the bare `rigrun-server.exe` background process with a supervised
+# container (restart: unless-stopped) so it survives crash + reboot.
+#
+# Inference backend = the abliterated Gemma on the RTX 6000 box, reached through
+# the host's existing tunnel on :8081 (container -> host.docker.internal:8081).
+# NOTE: NOT using the air-gapped `internal: true` network from the production
+# compose — this client intentionally needs to reach the host.
+#
+# Usage:
+#   docker compose -f docker-compose.local.yml up -d --build
+#   docker compose -f docker-compose.local.yml logs -f
+#   docker compose -f docker-compose.local.yml down
+#
+# Audit key + data are bind-mounted from the repo so they persist across
+# rebuilds.
+#
+# This used to say "and match the bare-process setup (start-rigrun.ps1)".
+# start-rigrun.ps1 was deleted closing FINISH.md P3-172: it was a stale dev
+# launcher pinned to a D:\ path that exists on no current machine, and it was
+# one of the two things still starting the server with -no-auth after P0-112
+# removed that posture from the desktop. This compose file is now the ONLY
+# supported way to run the local backend as a supervised process.
+
+services:
+  rigrun:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+      args:
+        VERSION: local
+    image: rigrun:local
+    container_name: rigrun-server-local
+    # 'always' (not 'unless-stopped') so the container is resurrected after a
+    # hard `docker kill`/crash, not only after a graceful daemon restart.
+    restart: always
+
+    # LOCAL runtime only: run as root so the persisted named volume (which mounts
+    # root-owned) is writable. The conversation store uses $HOME/.rigrun, not
+    # RIGRUN_DATA_DIR, so that whole dir must be a writable persisted volume.
+    # NOTE: the PUBLIC demo/download image keeps the distroless nonroot user.
+    user: "0:0"
+
+    # Publish to HOST LOOPBACK only. The address is HARDCODED, not a variable.
+    #
+    # This container runs -no-auth and sets RIGRUN_ALLOW_NOAUTH_NONLOCAL=1, so
+    # the server's own AC-3 guardrail has already been spent (see below).
+    # 127.0.0.1 here is therefore the ONLY thing standing between an
+    # unauthenticated API and the LAN.
+    #
+    # It used to read "${RIGRUN_HOST_BIND:-127.0.0.1}", under a comment inviting
+    # the reader to "override RIGRUN_HOST_BIND deliberately if you know better".
+    # That is a fail-open: `RIGRUN_HOST_BIND=0.0.0.0 docker compose -f
+    # docker-compose.local.yml up -d` publishes an unauthenticated RigRun on
+    # every host interface, from one environment variable, with no second gate
+    # left to say no. FINISH.md P3-172. Anyone who genuinely wants that can edit
+    # this line and own the diff.
+    #
+    # The PORT stays a variable: which port a loopback-only service lands on
+    # changes nothing about who can reach it. 8788 rather than 8787 is
+    # historical — it avoided clashing with the bare process that P3-172 deleted
+    # — and is kept because moving it would silently break existing local setups.
+    ports:
+      - "127.0.0.1:${RIGRUN_HOST_PORT:-8788}:8787"
+
+    # Reach the host (and thus the :8081 tunnel to the box vLLM).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    environment:
+      # Data dir under the distroless nonroot user's home (writable; a named
+      # volume mounted here inherits correct ownership). /data is root-owned
+      # and the nonroot user can't write it.
+      - RIGRUN_DATA_DIR=/home/nonroot/.rigrun
+      - HOME=/home/nonroot
+      # Bind 0.0.0.0 inside the container — default is 127.0.0.1 (loopback only),
+      # which Docker's host->eth0 port proxy can't reach (host port refuses while
+      # the internal loopback healthcheck still passes).
+      - RIGRUN_BIND_ADDR=0.0.0.0
+      # RIGRUN_ALLOW_NOAUTH_NONLOCAL is DELIBERATELY GONE. FINISH.md P3-172.
+      #
+      # It existed to suppress the AC-3 guardrail that refuses `-no-auth` on a
+      # non-loopback bind, because this container binds 0.0.0.0 internally. With
+      # `-no-auth` removed from `command:` below there is no longer anything for
+      # it to permit, so keeping it would leave a live override armed for a
+      # posture this file no longer has — and it was the last fail-open in the
+      # file after the host bind was hardcoded to loopback.
+      #
+      # Do not re-add it. If a future change makes the container crashloop on
+      # the AC-3 guardrail, that guardrail is telling the truth about a
+      # non-loopback unauthenticated bind, and the answer is not to silence it.
+      - RIGRUN_MODEL_BACKEND=llamacpp
+      - RIGRUN_BACKEND_URL=http://host.docker.internal:8081
+      - RIGRUN_DEFAULT_MODEL=gemma-4-31b-abliterated
+      # Key via env, not file — a Windows bind-mount always shows mode 777,
+      # which the server's audit-key permission check (must be <=0600) rejects.
+      - RIGRUN_AUDIT_HMAC_KEY=${RIGRUN_AUDIT_HMAC_KEY:-df66e95eed1d4a9f1cb1ce0bb7df738ae009ac0406b7917c2d6b371265dca465}
+      - RIGRUN_LOG_LEVEL=info
+      - TZ=UTC
+
+    # -no-auth. FINISH.md P3-172 — READ THIS BEFORE COPYING THIS FILE.
+    #
+    # The old comment here said "-no-auth for the local desktop (matches
+    # start-rigrun.ps1)". Both halves of that are now wrong: start-rigrun.ps1 is
+    # deleted, and the desktop stopped launching the server unauthenticated when
+    # P0-112 landed — it provisions a local credential instead
+    # (rigrun-desktop/electron/main/local-credential.ts). So this file no longer
+    # "matches" anything; it is the last place in the repository that starts
+    # RigRun with authentication off.
+    #
+    # It is kept, deliberately, because it is a real single-user deployment
+    # profile and not a stray script: the port is bound to 127.0.0.1 above with
+    # no environment escape, the container is single-tenant, and the whole point
+    # of it is surviving reboots on ONE laptop.
+    #
+    # 33D's recommendation, ACTED ON 2026-08-25: -no-auth is gone from this file
+    # too. The reason it existed — that the local loop had no other way to
+    # authenticate — was fixed by P0-112, which added local-owner provisioning.
+    # What remained was convenience, and this was the only profile in the tree
+    # whose safety rested on a single line of YAML rather than on the product
+    # refusing. Now nothing in the repo starts RigRun unauthenticated.
+    #
+    # HOW TO SIGN IN. On first start the server provisions a local owner and
+    # writes the credential into the data dir, which is the named volume below,
+    # so it survives `down`/`up` and reboots. Read it with:
+    #
+    #   docker compose -f docker-compose.local.yml exec rigrun \
+    #     cat /home/nonroot/.rigrun/local-credential.json
+    #
+    # Treat that file as a password. If the volume is removed the credential is
+    # regenerated on next start, and any conversations encrypted under the old
+    # master key in that volume go with it.
+    #
+    # .github/scripts/check-no-auth-launchers.mjs scans every launcher in the
+    # tree; with this entry clean it now needs no allowlist at all. Restoring
+    # -no-auth here, or restoring the RIGRUN_HOST_BIND variable above, fails the
+    # release.
+    command: ["-port", "8787"]
+
+    volumes:
+      - rigrun-local-data:/home/nonroot/.rigrun
+
+    # Healthcheck is baked into Dockerfile.production (compiled-in Go binary).
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  rigrun-local-data:
+    driver: local
+    labels:
+      com.thornveil.rigrun.purpose: "persistent-data-local"

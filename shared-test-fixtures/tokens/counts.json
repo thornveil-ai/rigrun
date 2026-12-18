@@ -1,0 +1,74 @@
+[
+  {
+    "id": "empty",
+    "text": "",
+    "cl100k_base": 0,
+    "o200k_base": 0
+  },
+  {
+    "id": "single_space",
+    "text": " ",
+    "cl100k_base": 1,
+    "o200k_base": 1
+  },
+  {
+    "id": "hello_world",
+    "text": "Hello, world!",
+    "cl100k_base": 4,
+    "o200k_base": 4
+  },
+  {
+    "id": "pangram",
+    "text": "The quick brown fox jumps over the lazy dog.",
+    "cl100k_base": 10,
+    "o200k_base": 10
+  },
+  {
+    "id": "fibonacci_js",
+    "text": "function fibonacci(n) {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n}",
+    "cl100k_base": 30,
+    "o200k_base": 28
+  },
+  {
+    "id": "newlines_only",
+    "text": "\n\n\n",
+    "cl100k_base": 3,
+    "o200k_base": 3
+  },
+  {
+    "id": "repeated_word",
+    "text": "test test test test test test test test test test",
+    "cl100k_base": 10,
+    "o200k_base": 10
+  },
+  {
+    "id": "numbers",
+    "text": "1234567890",
+    "cl100k_base": 3,
+    "o200k_base": 2
+  },
+  {
+    "id": "special_chars",
+    "text": "!@#$%^&*()_+-=[]{}|;':\",./<>?",
+    "cl100k_base": 21,
+    "o200k_base": 19
+  },
+  {
+    "id": "long_paragraph",
+    "text": "The hydrostatic pressure at any given depth in a wellbore is a function of the mud weight and the true vertical depth. This fundamental relationship is expressed as P equals 0.052 times the mud weight in pounds per gallon times the true vertical depth in feet. Understanding this relationship is critical for well control operations and kick detection.",
+    "cl100k_base": 65,
+    "o200k_base": 62
+  },
+  {
+    "id": "url",
+    "text": "https://api.rigrun.com/v1/wells/abc123/readings?from=2025-01-01&to=2025-12-31",
+    "cl100k_base": 25,
+    "o200k_base": 22
+  },
+  {
+    "id": "json_object",
+    "text": "{\"id\": \"well_001\", \"name\": \"Eagle Ford #12\", \"depth\": 10000, \"status\": \"active\"}",
+    "cl100k_base": 24,
+    "o200k_base": 22
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "name": "@rigrun/network",
+  "version": "0.3.1",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "electron": "40.6.0",
+    "eslint": "10.0.1",
+    "eslint-config-next": "16.0.0",
+    "next": "16.1.6"
+  },
+  "devDependencies": {
+    "msw": "^2.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.0.18"
+  }
+}

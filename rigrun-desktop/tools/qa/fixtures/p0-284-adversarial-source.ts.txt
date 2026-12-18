@@ -1,0 +1,136 @@
+// Copyright (c) 2024-2026 Jesse Morgan
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// THE ADVERSARIAL FIXTURE — FINISH.md P0-284.
+//
+// One construct, seven syntactic positions. Nine vacuous gates have been found
+// in this effort and every one of them was found by REVERTING a fix rather than
+// by running the gate; this file is the attempt to find the tenth by running.
+//
+// It is deliberately a `.ts.txt` and NOT a `.ts`: the `prose` bucket in
+// scripts/lib/file-census.mjs claims `.txt`, so no gate reads it as source and
+// it is free to hold constructs that would not compile and locators that name
+// nothing. Its only reader is
+// tools/qa/__tests__/p0-284-a-gate-names-the-syntax-it-matches.test.ts, which
+// parses it as `adversarial.tsx`.
+//
+// EVERY identifier below that looks like a locator is a PHANTOM. Nothing in the
+// product declares `phantom-*`. If a gate reports one of these as a finding,
+// the gate is reading a sentence about code as code.
+//
+// Adding a position: put it here, then add the expectation to the test. Do not
+// add a position without an expectation — an un-asserted fixture line is the
+// same lie as an un-run test.
+
+/*
+ * POSITION 1 — a block comment whose continuation line has NO leading star, so
+ * a `^\s*`-anchored matcher reaches straight into it. This is `p0-241`'s
+ * finding verbatim: the sentence describing the defect, reported as the defect.
+export const blockCommentExport = 1;
+ * and a locator that is only being talked about: getByTestId('phantom-block')
+ * and the selector form: [data-testid="phantom-block-attr"]
+ */
+
+// POSITION 2 — a line comment.
+// getByTestId('phantom-line')
+// [data-testid="phantom-line-attr"]
+// export const lineCommentExport = 1;
+// import './phantom-comment-module';
+
+// POSITION 3 — a string literal. Documentation that teaches a selector
+// strategy is the real-world case: stores/skillsStore.ts carries exactly this
+// and it is what produced P4-10's phantom declaration.
+const docString = "call getByTestId('phantom-string') to find the button";
+
+// POSITION 4 — a template literal holding a code sample that declares and
+// imports things the file itself does not.
+//
+// NOTE the deliberate ASYMMETRY with the selector below. A `[data-testid=...]`
+// inside a string or template is COUNTED as a reference, because that is where
+// a CSS selector lives and nothing static can tell `page.locator(SEL)` apart
+// from a sentence that quotes a selector. Narrowing it to argument position
+// would lose `const SEL = '[data-testid="x"]'` — losing a real reference to
+// dodge a hypothetical one is the trade a gate must not make. `getByTestId` has
+// no such ambiguity: a call is a call, so the comment and substring cases above
+// are hard failures. Stated here rather than left to be discovered.
+const countedTemplateSelector = `the selector is [data-testid="counted-template-selector"]`;
+const codeSample = `
+export const templateExport = 1;
+import './phantom-template-module';
+`;
+
+// POSITION 5 — a SUBSTRING of a longer identifier. This is P3-450's class:
+// `toContain('srcDoc')` passed for `src={srcDoc}` because the variable name
+// carries the substring, and it passed the exact regression it existed to
+// catch. `getByTestId` inside `wrappergetByTestId` is the same shape.
+function wrappergetByTestId(id: string) {
+  return id;
+}
+const substringHit = wrappergetByTestId('phantom-substring');
+
+// POSITION 6 — split across a line break by concatenation. Nothing static can
+// resolve this, and nothing is expected to: it is here so the expectation is
+// written down rather than assumed.
+const split = 'getByTest' + "Id('phantom-split')";
+
+// POSITION 7 — JSX text. Prose rendered to the screen is still prose.
+export function Doc() {
+  return (
+    <div>
+      Type getByTestId('phantom-jsx') to find it, or the selector
+      [data-testid="phantom-jsx-attr"]. Raw quotes on purpose: HTML entities
+      would let a raw-text matcher off the hook, which is not a test.
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// THE REAL POSITIONS, so the fixture proves the matchers still WORK.
+// A gate fix that blinds the gate is worse than the defect it fixed.
+// ---------------------------------------------------------------------------
+
+export function realAssertions(page: any, id: string) {
+  page.getByTestId('real-call');
+  page.locator('[data-testid="real-selector"]');
+  page.locator('[data-testid^="real-prefix"]');
+  page.getByTestId(`real-interpolated-${id}`);
+}
+
+// A `default:` arm whose only mention of a loud sink is an apology for not
+// having one. wiring-gate RULE 3 exists to make this uncreatable, and until
+// wave 49 this arm satisfied it.
+export function quietDispatch(ev: { event: string }) {
+  switch (ev.event) {
+    case 'a':
+      return 1;
+    case 'b':
+      return 2;
+    default:
+      // TODO: console.warn about the unknown event one day
+      break;
+  }
+  return 0;
+}
+
+// The same arm with the sink in a STRING rather than a call.
+export function quietDispatchString(ev: { event: string }) {
+  switch (ev.event) {
+    case 'a':
+      return 1;
+    default: {
+      const sink = 'console.warn';
+      return sink.length;
+    }
+  }
+}
+
+// And a genuinely loud one, so the rule is not merely made unsatisfiable.
+export function loudDispatch(ev: { event: string }) {
+  switch (ev.event) {
+    case 'a':
+      return 1;
+    default:
+      console.warn('unhandled', ev.event);
+      return 0;
+  }
+}

@@ -1,0 +1,32 @@
+Oil field unit macros:
+
+$\bbl$ (barrels)
+$\psi$ (psi pressure unit context)
+$\bpd$ (barrels per day)
+$\mcf$ (thousand cubic feet)
+$\ppg$ (pounds per gallon)
+$\gpm$ (gallons per minute)
+
+Number set macros:
+
+$\R$ (real numbers)
+$\N$ (natural numbers)
+
+Statistical macros:
+
+$\E[X]$ (expected value)
+$\Var(X)$ (variance)
+$\Cov(X,Y)$ (covariance)
+
+Optimization macros:
+
+$\argmax_\theta L(\theta)$ (maximum likelihood)
+$\argmin_w \|Xw - y\|^2$ (least squares)
+
+Combined expressions using macros:
+
+Flow rate: $Q = 1250 \, \bpd$ at $\Delta P = 3400 \, \psi$
+
+Production: $V = 850 \, \mcf$ with mud weight $\rho = 12.5 \, \ppg$
+
+Optimization: $\hat{\theta} = \argmax_\theta \prod_{i=1}^{n} P(x_i | \theta)$

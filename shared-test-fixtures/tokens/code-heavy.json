@@ -1,0 +1,51 @@
+[
+  {
+    "id": "python_function",
+    "language": "python",
+    "text": "def calculate_ecd(mud_weight: float, annular_pressure_loss: float, tvd: float) -> float:\n    \"\"\"Calculate equivalent circulating density in ppg.\"\"\"\n    if tvd <= 0:\n        raise ValueError(\"TVD must be positive\")\n    return mud_weight + annular_pressure_loss / (0.052 * tvd)",
+    "cl100k_base": 68,
+    "o200k_base": 62
+  },
+  {
+    "id": "go_struct",
+    "language": "go",
+    "text": "type WellReading struct {\n\tID          string    `json:\"id\" db:\"id\"`\n\tWellID      string    `json:\"well_id\" db:\"well_id\"`\n\tDepthFt     float64   `json:\"depth_ft\" db:\"depth_ft\"`\n\tPressurePsi float64   `json:\"pressure_psi\" db:\"pressure_psi\"`\n\tRecordedAt  time.Time `json:\"recorded_at\" db:\"recorded_at\"`\n}",
+    "cl100k_base": 82,
+    "o200k_base": 75
+  },
+  {
+    "id": "sql_query",
+    "language": "sql",
+    "text": "SELECT w.name, r.pressure_psi, r.depth_ft,\n       r.pressure_psi / NULLIF(r.depth_ft, 0) AS gradient,\n       RANK() OVER (PARTITION BY w.id ORDER BY r.pressure_psi DESC) AS rank\nFROM wells w\nJOIN readings r ON w.id = r.well_id\nWHERE r.recorded_at >= NOW() - INTERVAL '1 hour'\nORDER BY gradient DESC\nLIMIT 100;",
+    "cl100k_base": 85,
+    "o200k_base": 78
+  },
+  {
+    "id": "typescript_generic",
+    "language": "typescript",
+    "text": "async function fetchWithRetry<T>(\n  url: string,\n  options: RequestInit = {},\n  maxRetries: number = 3\n): Promise<T> {\n  for (let attempt = 0; attempt <= maxRetries; attempt++) {\n    const response = await fetch(url, options);\n    if (response.ok) return response.json() as Promise<T>;\n    if (attempt < maxRetries) {\n      await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));\n    }\n  }\n  throw new Error(`Failed after ${maxRetries} retries`);\n}",
+    "cl100k_base": 100,
+    "o200k_base": 92
+  },
+  {
+    "id": "rust_match",
+    "language": "rust",
+    "text": "fn parse_reading(input: &str) -> Result<WellReading, ParseError> {\n    let parts: Vec<&str> = input.split(',').collect();\n    match parts.as_slice() {\n        [depth, pressure, temp] => Ok(WellReading {\n            depth_ft: depth.parse().map_err(|_| ParseError::InvalidDepth)?,\n            pressure_psi: pressure.parse().map_err(|_| ParseError::InvalidPressure)?,\n            temperature_f: temp.parse().map_err(|_| ParseError::InvalidTemperature)?,\n        }),\n        _ => Err(ParseError::InvalidFormat),\n    }\n}",
+    "cl100k_base": 112,
+    "o200k_base": 100
+  },
+  {
+    "id": "minified_json",
+    "language": "json",
+    "text": "{\"wells\":[{\"id\":\"w001\",\"name\":\"Eagle Ford #12\",\"lat\":28.35,\"lng\":-98.72,\"depth\":15230,\"status\":\"active\"},{\"id\":\"w002\",\"name\":\"Permian #7\",\"lat\":31.97,\"lng\":-102.08,\"depth\":14890,\"status\":\"active\"},{\"id\":\"w003\",\"name\":\"Bakken #3\",\"lat\":48.15,\"lng\":-103.62,\"depth\":13200,\"status\":\"inactive\"}]}",
+    "cl100k_base": 105,
+    "o200k_base": 95
+  },
+  {
+    "id": "bash_pipeline",
+    "language": "bash",
+    "text": "#!/bin/bash\ncat /data/readings.csv | \\\n  grep -v '^#' | \\\n  awk -F',' '$3 > 10000 {print $1, $3}' | \\\n  sort -k2 -rn | \\\n  head -20 | \\\n  while read well pressure; do\n    echo \"ALERT: $well has pressure $pressure psi\"\n  done",
+    "cl100k_base": 70,
+    "o200k_base": 65
+  }
+]
