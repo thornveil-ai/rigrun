@@ -926,7 +926,7 @@ jobs:
       # release copy that implies otherwise is describing code signing, which is
       # a different thing costing several hundred dollars a year.
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/*.exe
