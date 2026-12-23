@@ -24,7 +24,7 @@
     "@rigrun/shared": "*",
     "@rigrun/syntax-highlighter": "*",
     "dompurify": "^3.2.0",
-    "electron": "40.6.0",
+    "electron": "45.8.2",
     "eslint": "10.0.1",
     "eslint-config-next": "16.0.0",
     "mermaid": "^11.12.3",
